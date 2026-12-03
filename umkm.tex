@@ -8,6 +8,7 @@
 \usepackage[caption=false,font=footnotesize]{subfig}
 \usepackage{url}
 \usepackage{placeins}
+\usepackage{float}
 \usepackage{microtype}
 
 \graphicspath{{image_tex/}}
@@ -133,36 +134,91 @@ Alur operasional sistem terdiri atas proses pengajuan mandiri oleh pemohon (Gamb
 \subsection{Pengujian Beban Backend}
 Pengujian kinerja dilakukan terhadap endpoint direktori UMKM (\texttt{GET /api/v1/umkm}) dengan beban 50 hingga 500 VUs. Hasil pengujian pada Tabel~\ref{tab:loadtest} menunjukkan throughput tertinggi sebesar 616,96 req/s pada 300 VUs. Tingkat kegagalan tercatat 0,00\% pada 50, 100, dan 300 VUs, serta 0,02\% pada 200 VUs. Pada 500 VUs, throughput turun menjadi 6,59 req/s, latensi rata-rata meningkat menjadi 407 ms, dan tingkat kegagalan mencapai 60,25\%. Hasil tersebut menunjukkan degradasi kinerja pada beban tertinggi yang diuji; pengujian ini terbatas pada satu endpoint dan belum mewakili seluruh pola penggunaan sistem.
 
-\subsection{Uji Penerimaan Pengguna (TAM)}
-Evaluasi penerimaan menggunakan kuesioner TAM terhadap 31 responden. Instrumen terdiri atas 12 pernyataan berskala Likert 1--5 yang terbagi ke dalam empat konstruk. Seluruh butir dinyatakan valid, dengan nilai korelasi Pearson berkisar 0,681--0,882, melampaui nilai kritis $r_{\text{tabel}}=0,355$ ($df=29$, $\alpha=0,05$). Nilai Cronbach's Alpha keseluruhan sebesar 0,942 menunjukkan konsistensi internal instrumen yang tinggi. Hasil reliabilitas dan skor penerimaan setiap konstruk disajikan pada Tabel~\ref{tab:tam}.
+\subsection{Analisis Penerimaan Pengguna (TAM)}
+Evaluasi penerimaan pengguna menggunakan kuesioner TAM dengan skala Likert 1--5. Pada iterasi kedua, kuesioner memperoleh 36 respons: 29 mahasiswa (80,6\%) dan 7 masyarakat umum (19,4\%). Perangkat yang digunakan terdiri atas 22 responden pengguna mobile (61,1\%), 6 pengguna desktop (16,7\%), dan 8 pengguna kedua perangkat (22,2\%). Ringkasan skor empat indikator ditampilkan pada Tabel~\ref{tab:tam-iterasi2}. Seluruh indikator memperoleh persentase di atas 80\%; ATU memiliki skor tertinggi sebesar 83,1\%, sedangkan PU memperoleh skor terendah sebesar 80,9\%.
 
-\begin{table}[!b]
-\caption{Hasil Evaluasi Penerimaan Pengguna TAM}
-\label{tab:tam}
+\begin{table}[H]
+\caption{Hasil Uji TAM Iterasi Kedua ($n=36$)}
+\label{tab:tam-iterasi2}
 \centering
 \footnotesize
-\begin{tabular}{@{}p{0.35\columnwidth}ccc@{}}
+\begin{tabular}{@{}lcc@{}}
 \toprule
-\textbf{Konstruk} & \textbf{Alpha} & \textbf{Rata-rata} & \textbf{Penerimaan} \\
+\textbf{Variabel} & \textbf{Rata-rata} & \textbf{Persentase} \\
 \midrule
-Perceived Usefulness (PU) & 0,814 & 4,28 & 85,6\% \\
-Perceived Ease of Use (PEOU) & 0,845 & 4,37 & 87,4\% \\
-Attitude Toward Using (ATU) & 0,828 & 4,22 & 84,4\% \\
-Behavioral Intention to Use (BI) & 0,891 & 4,31 & 86,2\% \\
-Keseluruhan & 0,942 & 4,295 & 85,9\% \\
+ATU & 4,16/5,00 & 83,1\% \\
+BI & 4,13/5,00 & 82,6\% \\
+PEOU & 4,07/5,00 & 81,5\% \\
+PU & 4,05/5,00 & 80,9\% \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Secara keseluruhan, penerimaan pengguna mencapai 85,9\% dan termasuk kategori sangat tinggi. PEOU memperoleh skor tertinggi (87,4\%), yang menunjukkan penilaian positif responden terhadap kemudahan penggunaan. BI mencapai 86,2\%, sedangkan PU dan ATU masing-masing memperoleh 85,6\% dan 84,4\%. Hasil ini menggambarkan persepsi positif dari responden yang diuji; ukuran sampel 31 orang perlu dipertimbangkan saat menafsirkan hasil di luar kelompok tersebut.
+\subsection{Uji Validitas dan Reliabilitas Instrumen TAM}
+Uji validitas dilakukan terhadap 12 butir kuesioner menggunakan korelasi Pearson antara skor butir dan skor total konstruknya. Koefisien korelasi dihitung dengan persamaan:
+\begin{equation}
+r_{xy}=\frac{n\sum XY-(\sum X)(\sum Y)}
+{\sqrt{[n\sum X^2-(\sum X)^2][n\sum Y^2-(\sum Y)^2]}}.
+\end{equation}
+Dengan $n=36$, derajat bebas $df=n-2=34$, dan taraf signifikansi 5\% dua arah, diperoleh $r_{\text{tabel}}=0,329$. Butir dinyatakan valid apabila $r_{\text{hitung}}>r_{\text{tabel}}$. Sebagai contoh, butir PU1 menghasilkan $r_{\text{hitung}}=0,846$, lebih besar daripada 0,329, sehingga dinyatakan valid. Hasil pengujian seluruh butir disajikan pada Tabel~\ref{tab:validitas}.
 
-Pada evaluasi komparatif, 83,9\% responden menilai antarmuka SI-UMKM Jabar lebih modern dan cepat dalam menyajikan pemetaan dibandingkan portal DISKUK Jabar. Sebanyak 77,4\% menilai tata letak, keterbacaan, dan responsivitas seluler SI-UMKM Jabar lebih baik dibandingkan portal Pemkab Mojokerto, sementara portal pembanding tersebut dinilai memiliki perangkat aksesibilitas yang lebih lengkap. Perbandingan ini merupakan penilaian responden, bukan pengukuran performa teknis langsung antarsitus.
+\begin{table}[!t]
+\caption{Hasil Uji Validitas Butir TAM ($n=36$)}
+\label{tab:validitas}
+\centering
+\footnotesize
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Konstruk} & \textbf{Butir} & \textbf{$r_{\text{hitung}}$} \\
+\midrule
+PU & PU1 & 0,846 \\
+PU & PU2 & 0,829 \\
+PU & PU3 & 0,747 \\
+PEOU & PEOU1 & 0,836 \\
+PEOU & PEOU2 & 0,881 \\
+PEOU & PEOU3 & 0,830 \\
+ATU & ATU1 & 0,863 \\
+ATU & ATU2 & 0,840 \\
+ATU & ATU3 & 0,842 \\
+BI & BI1 & 0,830 \\
+BI & BI2 & 0,883 \\
+BI & BI3 & 0,858 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-Uji ANOVA satu arah terhadap kelompok pengguna mobile, desktop, dan multi-perangkat menghasilkan $F_{\text{hitung}}=0,149$, lebih rendah daripada $F_{\text{tabel}}=3,340$ pada $\alpha=0,05$ ($p>0,05$). Dengan demikian, tidak ditemukan perbedaan rata-rata skor TAM yang signifikan secara statistik di antara kelompok perangkat pada sampel ini. Hasil tersebut konsisten dengan penerimaan pada berbagai perangkat, tetapi tidak dengan sendirinya membuktikan bahwa pengalaman seluruh pengguna selalu sama.
+Berdasarkan hasil pada Tabel~\ref{tab:validitas}, nilai $r_{\text{hitung}}$ berada pada rentang 0,747--0,883 dan seluruhnya lebih besar daripada $r_{\text{tabel}}=0,329$. Dengan demikian, seluruh 12 butir dinyatakan valid dan dipertahankan untuk pengujian reliabilitas.
+
+Reliabilitas instrumen diuji menggunakan Cronbach's Alpha:
+\begin{equation}
+\alpha=\frac{k}{k-1}\left(1-\frac{\sum_{i=1}^{k}s_i^2}{s_T^2}\right),
+\end{equation}
+dengan $k$ adalah jumlah butir, $s_i^2$ adalah varians setiap butir, dan $s_T^2$ adalah varians skor total. Instrumen dinyatakan reliabel apabila $\alpha\geq0,70$. Karena semua butir valid, perhitungan Alpha menggunakan seluruh butir pada masing-masing konstruk serta keseluruhan 12 butir. Hasilnya disajikan pada Tabel~\ref{tab:reliabilitas}.
+
+\begin{table}[!t]
+\caption{Hasil Uji Reliabilitas Instrumen TAM}
+\label{tab:reliabilitas}
+\centering
+\footnotesize
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Konstruk} & \textbf{Jumlah butir} & \textbf{Cronbach's Alpha} \\
+\midrule
+PU & 3 & 0,725 \\
+PEOU & 3 & 0,803 \\
+ATU & 3 & 0,803 \\
+BI & 3 & 0,819 \\
+Keseluruhan & 12 & 0,937 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Nilai Alpha pada setiap konstruk berkisar 0,725--0,819, sedangkan Alpha keseluruhan sebesar 0,937. Seluruh nilai melampaui batas 0,70; dengan demikian, instrumen memiliki konsistensi internal yang reliabel, dan nilai keseluruhannya menunjukkan konsistensi yang sangat tinggi.
 
 \section{Kesimpulan}
-SI-UMKM Jabar mengintegrasikan direktori UMKM berbasis peta dengan layanan pengajuan dan verifikasi melalui satu platform web. Pada pengujian endpoint direktori, throughput mencapai 616,96 req/s pada 300 VUs, sedangkan beban 500 VUs menghasilkan tingkat kegagalan 60,25\%. Karena itu, kapasitas sistem pada skenario beban tinggi masih perlu ditingkatkan dan diuji kembali. Evaluasi TAM terhadap 31 responden memperoleh penerimaan keseluruhan 85,9\% dan Cronbach's Alpha 0,942; hasil ini menunjukkan penerimaan yang sangat tinggi pada sampel pengujian.
+Penelitian ini menghasilkan SI-UMKM Jabar, sebuah platform e-governance yang mengintegrasikan direktori UMKM berbasis peta interaktif dengan layanan pengajuan dan pelacakan berkas dalam satu sistem. Sistem dibangun menggunakan ReactJS pada sisi frontend serta FastAPI dan MySQL pada sisi backend, dengan penyimpanan dokumen pada Supabase Object Storage. Pengujian endpoint direktori menunjukkan sistem mampu melayani beban hingga 300 VUs dengan throughput tertinggi 616,96 req/s dan tingkat kegagalan paling tinggi 0,02\%. Namun, pada 500 VUs terjadi penurunan throughput menjadi 6,59 req/s dan tingkat kegagalan meningkat menjadi 60,25\%, sehingga kapasitas pada beban tinggi masih perlu ditingkatkan.
 
+Evaluasi TAM terhadap 36 responden menunjukkan seluruh indikator memperoleh skor di atas 80\%, dengan rentang 80,9--83,1\%. Seluruh 12 butir kuesioner juga dinyatakan valid karena nilai korelasi Pearson melampaui $r_{\text{tabel}}=0,329$. Nilai Cronbach's Alpha keseluruhan sebesar 0,937 menunjukkan konsistensi internal instrumen yang sangat tinggi. Hasil ini mendukung penerimaan positif SI-UMKM Jabar pada sampel yang diuji. Meski demikian, evaluasi masih terbatas pada satu endpoint dan 36 responden; pengujian dengan skenario beban serta cakupan pengguna yang lebih beragam diperlukan untuk menilai kinerja dan penerimaan sistem secara lebih luas.
 \begin{thebibliography}{9}
 \bibitem{b1} A. S. R. Kurniawan, ``Rancang Bangun Sistem Informasi Pengelolaan dan Pemetaan Data UMKM Berbasis Web,'' \textit{Jurnal Inovasi Komputer (JIK)}, vol. 7, no. 2, hlm. 88--96, 2023.
 \bibitem{b2} M. F. Amin, ``Strategi Digitalisasi Pelaku Usaha Mikro Kecil Menengah dalam Meningkatkan Daya Saing Perekonomian Daerah,'' \textit{Jurnal Ekonomi dan Kewirausahaan (JEI)}, vol. 14, no. 1, hlm. 45--56, 2024.
