@@ -4,7 +4,7 @@ import { ArrowLeft, User, Mail, CreditCard, Phone, ShieldCheck, Camera, LoaderCi
 import Navbar from '../component/navbar';
 import Footer from '../component/footer';
 
-export default function Profil({ user, setHalaman, onKembali, onPilihNotif }) {
+export default function Profil({ user, onUserUpdated, setHalaman, onKembali, onPilihNotif }) {
   const [fotoLoading, setFotoLoading] = useState(false);
   const [fotoError, setFotoError] = useState('');
   const [fotoBerhasil, setFotoBerhasil] = useState(false);
@@ -38,13 +38,14 @@ export default function Profil({ user, setHalaman, onKembali, onPilihNotif }) {
           })();
           const userUpdated = { ...storedUser, ...userFresh };
           setDataUser(userUpdated);
+          if (typeof onUserUpdated === 'function') onUserUpdated(userUpdated);
           localStorage.setItem('user_umkm', JSON.stringify(userUpdated));
         }
       })
       .catch((error) => {
         console.error('Gagal memuat data profil terbaru:', error);
       });
-  }, [dataUser?.id, API_BASE_URL]);
+  }, [dataUser?.id, API_BASE_URL, onUserUpdated]);
 
   const handlePilihFoto = async (event) => {
     const file = event.target.files?.[0];
@@ -83,6 +84,7 @@ export default function Profil({ user, setHalaman, onKembali, onPilihNotif }) {
 
       const userUpdated = { ...dataUser, foto_profil: photoUrl };
       setDataUser(userUpdated);
+      if (typeof onUserUpdated === 'function') onUserUpdated(userUpdated);
       localStorage.setItem('user_umkm', JSON.stringify(userUpdated));
       setFotoBerhasil(true);
     } catch (error) {

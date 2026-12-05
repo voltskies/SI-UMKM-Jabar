@@ -9,6 +9,39 @@ import NotifikasiToast from './notifikasiToast';
 
 const POLL_INTERVAL_MS = 10000;
 
+function ProfileAvatar({ user, size = 24, iconSize = 14 }) {
+  const initials = (user?.nama || user?.nama_lengkap || user?.email || 'U').charAt(0).toUpperCase();
+
+  return (
+    <div style={{
+      width: size,
+      height: size,
+      flexShrink: 0,
+      borderRadius: '50%',
+      backgroundColor: user ? '#0b2b36' : '#E2E8F0',
+      color: user ? '#FFFFFF' : '#64748B',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      overflow: 'hidden',
+      fontSize: Math.max(10, Math.round(size * 0.48)),
+      fontWeight: '700'
+    }}>
+      {user?.foto_profil ? (
+        <img
+          src={user.foto_profil}
+          alt=""
+          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+        />
+      ) : user ? (
+        initials
+      ) : (
+        <User size={iconSize} />
+      )}
+    </div>
+  );
+}
+
 export default function Navbar({ halamanAktif, setHalaman, user, onLogout, mode, onPilihNotif }) {
   const [isScrolled, setIsScrolled] = useState(() => window.scrollY >= 20);
   const [isMobile, setIsMobile] = useState(() => window.innerWidth < 768);
@@ -553,18 +586,7 @@ export default function Navbar({ halamanAktif, setHalaman, user, onLogout, mode,
               }}
             >
               {isMobile && mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
-              <div style={{
-                width: '24px',
-                height: '24px',
-                borderRadius: '50%',
-                backgroundColor: user ? '#0b2b36' : '#E2E8F0',
-                color: user ? '#FFFFFF' : '#64748B',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center'
-              }}>
-                <User size={14} />
-              </div>
+              <ProfileAvatar user={user} />
             </button>
 
             {/* Dropdown Desktop */}
@@ -606,10 +628,15 @@ export default function Navbar({ halamanAktif, setHalaman, user, onLogout, mode,
                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.72rem', color: '#0b2b36', fontWeight: '700' }}>
                         <UserCheck size={14} /> Terverifikasi ({user.role})
                       </div>
-                      <div style={{ fontWeight: '700', fontSize: '0.92rem', marginTop: '4px', color: '#0F172A' }}>
-                        {user.nama || user.nama_lengkap}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '8px' }}>
+                        <ProfileAvatar user={user} size={38} />
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontWeight: '700', fontSize: '0.92rem', color: '#0F172A' }}>
+                            {user.nama || user.nama_lengkap}
+                          </div>
+                          <div style={{ fontSize: '0.78rem', color: '#64748B' }}>{user.email}</div>
+                        </div>
                       </div>
-                      <div style={{ fontSize: '0.78rem', color: '#64748B' }}>{user.email}</div>
                     </div>
                     <button
                       type="button"
@@ -729,7 +756,7 @@ export default function Navbar({ halamanAktif, setHalaman, user, onLogout, mode,
                   onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
                   title="Lihat detail profil saya"
                 >
-                  <User size={15} />
+                  <ProfileAvatar user={user} size={28} iconSize={15} />
                   <span>{user.nama || user.nama_lengkap || user.email}</span>
                 </div>
 

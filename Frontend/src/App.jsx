@@ -178,6 +178,7 @@ export default function App() {
       {halaman === 'profil' && (
         <Profil
           user={currentUser}
+          onUserUpdated={setCurrentUser}
           setHalaman={navigasiHalaman}
           onKembali={() => navigasiHalaman('dashboard')}
           onPilihNotif={handlePilihNotif}
