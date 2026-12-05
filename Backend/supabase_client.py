@@ -1,6 +1,7 @@
 import os
 import time
 import uuid
+from urllib.parse import unquote, urlparse
 from fastapi import UploadFile, HTTPException
 from supabase import create_client, Client
 from dotenv import load_dotenv
@@ -75,3 +76,32 @@ async def upload_file_to_supabase(
     # 5. Dapatkan dan kembalikan URL publik
     public_url = supabase.storage.from_(BUCKET_NAME).get_public_url(file_path)
     return public_url
+
+
+def delete_file_from_supabase(public_url: str) -> None:
+    """Hapus file yang sebelumnya diunggah ke bucket aplikasi."""
+    parsed_url = urlparse(public_url)
+    expected_prefix = (
+        f"/storage/v1/object/public/{BUCKET_NAME}/"
+    )
+    if not parsed_url.path.startswith(expected_prefix):
+        raise HTTPException(
+            status_code=500,
+            detail="URL foto profil tidak valid untuk dihapus dari penyimpanan."
+        )
+
+    file_path = unquote(parsed_url.path[len(expected_prefix):])
+    if not file_path:
+        raise HTTPException(
+            status_code=500,
+            detail="Lokasi foto profil tidak valid untuk dihapus dari penyimpanan."
+        )
+
+    try:
+        supabase.storage.from_(BUCKET_NAME).remove([file_path])
+    except Exception as error:
+        print(f"[SUPABASE DELETE ERROR] {error}")
+        raise HTTPException(
+            status_code=500,
+            detail="Gagal menghapus foto profil dari penyimpanan."
+        )

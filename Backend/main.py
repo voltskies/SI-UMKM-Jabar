@@ -18,7 +18,12 @@ from sqlalchemy.orm import Session
 
 import models
 from database import engine, get_db
-from supabase_client import BUCKET_NAME, SUPABASE_URL, upload_file_to_supabase
+from supabase_client import (
+    BUCKET_NAME,
+    SUPABASE_URL,
+    delete_file_from_supabase,
+    upload_file_to_supabase,
+)
 from email_service import send_otp_email
 
 # 1. Hashing password
@@ -377,6 +382,33 @@ async def upload_user_profile_photo(
         "status": "success",
         "message": "Foto profil berhasil diperbarui.",
         "data": {"foto_profil": photo_url},
+    }
+
+
+@app.delete("/api/v1/users/{user_id}/profile-photo", tags=["Umum"], summary="Hapus Foto Profil Pengguna")
+def delete_user_profile_photo(user_id: int, db: Session = Depends(get_db)):
+    user = db.query(models.User).filter(
+        models.User.id == user_id,
+        models.User.role == "umum"
+    ).first()
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Profil pengguna tidak ditemukan."
+        )
+
+    profile_photo = db.query(models.UserProfilePhoto).filter(
+        models.UserProfilePhoto.user_id == user_id
+    ).first()
+    if profile_photo:
+        delete_file_from_supabase(profile_photo.photo_url)
+        db.delete(profile_photo)
+        db.commit()
+
+    return {
+        "status": "success",
+        "message": "Foto profil berhasil dihapus.",
+        "data": {"foto_profil": None},
     }
 
 

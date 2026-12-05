@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
-import { ArrowLeft, User, Mail, CreditCard, Phone, ShieldCheck, Camera, LoaderCircle } from 'lucide-react';
+import { ArrowLeft, User, Mail, CreditCard, Phone, ShieldCheck, Camera, LoaderCircle, Trash2 } from 'lucide-react';
 import Navbar from '../component/navbar';
 import Footer from '../component/footer';
 
 export default function Profil({ user, onUserUpdated, setHalaman, onKembali, onPilihNotif }) {
   const [fotoLoading, setFotoLoading] = useState(false);
   const [fotoError, setFotoError] = useState('');
-  const [fotoBerhasil, setFotoBerhasil] = useState(false);
+  const [fotoBerhasil, setFotoBerhasil] = useState('');
   const fotoInputRef = useRef(null);
   const [dataUser, setDataUser] = useState(() => {
     if (user && Object.keys(user).length > 0) return user;
@@ -52,7 +52,7 @@ export default function Profil({ user, onUserUpdated, setHalaman, onKembali, onP
     if (!file) return;
 
     setFotoError('');
-    setFotoBerhasil(false);
+    setFotoBerhasil('');
     if (!['image/jpeg', 'image/png'].includes(file.type)) {
       setFotoError('Pilih foto berformat JPG atau PNG.');
       event.target.value = '';
@@ -86,12 +86,36 @@ export default function Profil({ user, onUserUpdated, setHalaman, onKembali, onP
       setDataUser(userUpdated);
       if (typeof onUserUpdated === 'function') onUserUpdated(userUpdated);
       localStorage.setItem('user_umkm', JSON.stringify(userUpdated));
-      setFotoBerhasil(true);
+      setFotoBerhasil('Foto profil berhasil diperbarui.');
     } catch (error) {
       setFotoError(error.response?.data?.detail || error.message || 'Gagal mengunggah foto profil.');
     } finally {
       setFotoLoading(false);
       event.target.value = '';
+    }
+  };
+
+  const handleHapusFoto = async () => {
+    if (!dataUser?.id) {
+      setFotoError('Tidak dapat menemukan akun pengguna. Silakan masuk kembali.');
+      setFotoBerhasil('');
+      return;
+    }
+
+    setFotoError('');
+    setFotoBerhasil('');
+    setFotoLoading(true);
+    try {
+      await axios.delete(`${API_BASE_URL}/api/v1/users/${dataUser.id}/profile-photo`);
+      const userUpdated = { ...dataUser, foto_profil: null };
+      setDataUser(userUpdated);
+      if (typeof onUserUpdated === 'function') onUserUpdated(userUpdated);
+      localStorage.setItem('user_umkm', JSON.stringify(userUpdated));
+      setFotoBerhasil('Foto profil berhasil dihapus.');
+    } catch (error) {
+      setFotoError(error.response?.data?.detail || error.message || 'Gagal menghapus foto profil.');
+    } finally {
+      setFotoLoading(false);
     }
   };
 
@@ -211,6 +235,28 @@ export default function Profil({ user, onUserUpdated, setHalaman, onKembali, onP
               <div style={{ marginTop: '6px', fontSize: '0.72rem', color: '#64748B' }}>
                 Foto JPG/PNG, maksimal 5 MB
               </div>
+              {dataUser?.foto_profil && (
+                <button
+                  type="button"
+                  onClick={handleHapusFoto}
+                  disabled={fotoLoading}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '5px',
+                    marginTop: '8px',
+                    padding: 0,
+                    border: 'none',
+                    background: 'none',
+                    color: '#B91C1C',
+                    fontSize: '0.76rem',
+                    fontWeight: '700',
+                    cursor: fotoLoading ? 'wait' : 'pointer'
+                  }}
+                >
+                  <Trash2 size={14} /> Hapus foto
+                </button>
+              )}
             </div>
           </div>
           {(fotoError || fotoBerhasil) && (
@@ -223,7 +269,7 @@ export default function Profil({ user, onUserUpdated, setHalaman, onKembali, onP
                 fontWeight: '600'
               }}
             >
-              {fotoError || 'Foto profil berhasil diperbarui.'}
+              {fotoError || fotoBerhasil}
             </div>
           )}
 
