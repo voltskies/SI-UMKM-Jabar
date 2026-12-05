@@ -112,7 +112,7 @@ export default function LegalitasAdmin({ selectedId }) {
       <Header
         crumbs={['Portal Layanan', 'Layanan', 'Legalitas']}
         title="Pengajuan Legalitas & Sertifikasi"
-        desc="Kelola dan verifikasi permohonan sertifikasi produk halal, P-IRT, BPOM, dan merek dari database."
+        desc="Kelola dan verifikasi permohonan sertifikasi produk halal, P-IRT, BPOM, dan merek."
         right={<Btn onClick={loadData}>Muat Ulang</Btn>}
       />
 

@@ -281,7 +281,7 @@ export default function Dashboard({ onNavigasiPelatihan, setHalaman, user, onPil
       layer.bindTooltip(
         `<div style="max-width:220px;padding:4px;">
            <strong style="font-size:13px;color:#0F172A;">${nama}</strong><br/>
-           <span style="font-size:11px;color:#64748B;">Belum ada UMKM terdaftar di database untuk wilayah ini.</span>
+           <span style="font-size:11px;color:#64748B;">Belum ada UMKM terdaftar untuk wilayah ini.</span>
          </div>`,
         { sticky: true, direction: 'top', opacity: 1, className: 'umkm-map-tooltip' }
       );
@@ -298,7 +298,7 @@ export default function Dashboard({ onNavigasiPelatihan, setHalaman, user, onPil
         `<div style="max-width:240px;line-height:1.5;">
            <strong style="font-size:13px;color:#0F172A;">${nama}</strong><br/>
            <span style="color:${warnaDominan};font-weight:800;font-size:12px;">● Dominan: ${d.dominan}</span><br/>
-           <span style="font-weight:700;color:#334155;">${d.total.toLocaleString('id-ID')} UMKM terdata di Database</span><br/>
+           <span style="font-weight:700;color:#334155;">${d.total.toLocaleString('id-ID')} UMKM terdata untuk wilayah ini</span><br/>
            <div style="font-size:11px;color:#475569;margin:4px 0;padding:4px 0;border-top:1px solid #E2E8F0;border-bottom:1px solid #E2E8F0;">
              ${rincianHtml}
            </div>
@@ -991,7 +991,7 @@ export default function Dashboard({ onNavigasiPelatihan, setHalaman, user, onPil
               </div>
               <div className="face face2">
                 <div className="content">
-                  <p>Jumlah unit usaha binaan yang terdaftar dan terverifikasi secara resmi di basis data SI-UMKM Jabar.</p>
+                  <p>Jumlah unit usaha binaan yang terdaftar dan terverifikasi secara resmi di SI-UMKM Jabar.</p>
                   <a href="#peta-section">Lihat Persebaran</a>
                 </div>
               </div>

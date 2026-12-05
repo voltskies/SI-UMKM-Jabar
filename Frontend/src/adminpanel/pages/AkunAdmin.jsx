@@ -74,7 +74,7 @@ export default function AkunAdmin() {
       <Header
         crumbs={['Portal Layanan', 'Manajemen', 'Data Akun UMKM']}
         title="Manajemen Akun Pengguna"
-        desc="Kelola data akun terdaftar, hak akses portal, dan identitas pelaku UMKM dari database."
+        desc="Kelola data akun terdaftar, hak akses portal, dan identitas pelaku UMKM dari sistem."
         right={
           <div style={{ display: 'flex', gap: 8 }}>
             <Btn onClick={loadUsers}>Muat Ulang</Btn>
@@ -90,7 +90,7 @@ export default function AkunAdmin() {
       </div>
 
       <div className="admin-content-grid" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 320px', gap: 16, alignItems: 'start', marginTop: 16 }}>
-        <Card title="Data Pengguna dari Database">
+        <Card title="Data Pengguna dari Sistem">
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 14 }}>
             <Chips items={ROLES.map((r) => [r, n(r)])} value={role} onChange={setRole} />
             <SearchBox value={q} onChange={setQ} placeholder="Cari NIK, nama lengkap, atau email..." />
@@ -155,7 +155,7 @@ export default function AkunAdmin() {
               <div><b>Instansi:</b> {aktif.instansi}</div>
             </div>
             <div style={{ display: 'grid', gap: 8 }}>
-              <Btn dark onClick={() => alert(`Detail akun ${aktif.nama} tersinkron di sistem database.`)}>
+              <Btn dark onClick={() => alert(`Detail akun ${aktif.nama} tersinkron di sistem`)}>
                 Sinkronkan Data
               </Btn>
             </div>

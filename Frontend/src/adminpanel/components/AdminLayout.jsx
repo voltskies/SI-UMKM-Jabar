@@ -316,9 +316,6 @@ export default function AdminLayout({ page, go, user, onKeluar, children }) {
                       <b style={{ color: C.ink }}>{count}</b>
                     </div>
                   ))}
-                  <div style={{ marginTop: 8, color: C.mute, fontSize: '0.72rem' }}>
-                    Diperbarui otomatis setiap 15 detik.
-                  </div>
                 </div>
               )}
             </div>
