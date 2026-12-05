@@ -204,6 +204,12 @@ def login_user(payload: LoginUserRequest, db: Session = Depends(get_db)):
             detail="Email atau kata sandi tidak cocok."
         )
 
+    if user.role != "umum":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Akses ditolak: Akun ini bukan akun pengguna umum."
+        )
+
     return {
         "status": "success",
         "message": "Login berhasil",
@@ -220,25 +226,27 @@ def login_user(payload: LoginUserRequest, db: Session = Depends(get_db)):
 
 # 2. ALUR LUPA PASSWORD
 
-@app.post("/api/v1/auth/forgot-password", tags=["Umum"], summary="Kirim Kode OTP Lupa Password")
-def forgot_password(payload: ForgotPasswordRequest, db: Session = Depends(get_db)):
-    email_clean = payload.email.strip().lower()
-
-    user = db.query(models.User).filter(models.User.email == email_clean).first()
+def _send_password_reset_otp(email: str, role: str, db: Session):
+    email_clean = email.strip().lower()
+    user = db.query(models.User).filter(
+        models.User.email == email_clean,
+        models.User.role == role
+    ).first()
     if not user:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Email tidak terdaftar di sistem kami."
+            detail="Email tidak terdaftar pada jalur akun ini."
         )
 
     otp_code = str(random.randint(100000, 999999))
     user.otp_code = otp_code
     user.otp_expires_at = datetime.utcnow() + timedelta(minutes=5)
-    db.commit()
 
     try:
         send_otp_email(email_clean, otp_code)
+        db.commit()
     except Exception as e:
+        db.rollback()
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Gagal mengirimkan kode OTP ke email: {str(e)}"
@@ -250,48 +258,74 @@ def forgot_password(payload: ForgotPasswordRequest, db: Session = Depends(get_db
     }
 
 
-@app.post("/api/v1/auth/reset-password", tags=["Umum"], summary="Reset Kata Sandi")
-def reset_password(payload: ResetPasswordRequest, db: Session = Depends(get_db)):
+@app.post("/api/v1/auth/forgot-password", tags=["Umum"], summary="Kirim Kode OTP Lupa Password")
+def forgot_password(payload: ForgotPasswordRequest, db: Session = Depends(get_db)):
+    return _send_password_reset_otp(payload.email, "umum", db)
+
+
+@app.post("/api/v1/auth/admin/forgot-password", tags=["Admin Dinas"], summary="Kirim Kode OTP Lupa Password Admin")
+def forgot_password_admin(payload: ForgotPasswordRequest, db: Session = Depends(get_db)):
+    return _send_password_reset_otp(payload.email, "admin", db)
+
+
+def _reset_password(payload: ResetPasswordRequest, role: str, db: Session):
     email_clean = payload.email.strip().lower()
     otp_clean = payload.otp.strip()
 
-    user = db.query(models.User).filter(models.User.email == email_clean).first()
+    user = db.query(models.User).filter(
+        models.User.email == email_clean,
+        models.User.role == role
+    ).first()
     if not user:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Pengguna tidak ditemukan."
+            detail="Pengguna tidak ditemukan pada jalur akun ini."
         )
 
-    if not otp_clean or len(otp_clean) != 6:
+    if not re.fullmatch(r"\d{6}", otp_clean):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Kode OTP harus berupa 6 digit angka."
         )
 
-    if getattr(user, 'otp_code', None) and user.otp_code == otp_clean:
-        if getattr(user, 'otp_expires_at', None) and datetime.utcnow() > user.otp_expires_at:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Kode OTP telah kedaluwarsa. Silakan minta kode baru."
-            )
-
-    if len(payload.new_password) < 6:
+    if not user.otp_code or user.otp_code != otp_clean:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Kata sandi baru minimal 6 karakter."
+            detail="Kode OTP tidak valid. Silakan minta kode baru."
+        )
+
+    if not user.otp_expires_at or datetime.utcnow() > user.otp_expires_at:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Kode OTP telah kedaluwarsa. Silakan minta kode baru."
+        )
+
+    minimum_password_length = 8 if role == "admin" else 6
+    if len(payload.new_password) < minimum_password_length:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Kata sandi baru minimal {minimum_password_length} karakter."
         )
 
     user.password = hash_password(payload.new_password)
-    if hasattr(user, 'otp_code'):
-        user.otp_code = None
-    if hasattr(user, 'otp_expires_at'):
-        user.otp_expires_at = None
+    user.otp_code = None
+    user.otp_expires_at = None
     db.commit()
 
     return {
         "status": "success",
         "message": "Kata sandi Anda berhasil diperbarui. Silakan masuk menggunakan kata sandi baru."
     }
+
+
+@app.post("/api/v1/auth/reset-password", tags=["Umum"], summary="Reset Kata Sandi")
+def reset_password(payload: ResetPasswordRequest, db: Session = Depends(get_db)):
+    return _reset_password(payload, "umum", db)
+
+
+@app.post("/api/v1/auth/admin/reset-password", tags=["Admin Dinas"], summary="Reset Kata Sandi Admin")
+def reset_password_admin(payload: ResetPasswordRequest, db: Session = Depends(get_db)):
+    return _reset_password(payload, "admin", db)
 
 
 # 3. PELAKU UMKM DAN LAYANAN

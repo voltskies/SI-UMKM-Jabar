@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
-import emailjs from '@emailjs/browser';
 import { 
   ArrowLeft, ArrowRight, Mail, Lock, User, CreditCard, 
   Briefcase, Eye, EyeOff, X 
@@ -17,10 +16,6 @@ const getApiBaseUrl = () => {
 };
 
 const API_BASE_URL = getApiBaseUrl();
-
-const EMAILJS_SERVICE_ID = 'service_vr07rh';
-const EMAILJS_TEMPLATE_ID = 'template_318btwq';
-const EMAILJS_PUBLIC_KEY = 'BrC6NgRExKr6v1fz7';
 
 const inputStyle = {
   width: '100%',
@@ -172,27 +167,17 @@ export default function LoginAdmin({ setHalaman, onLoginSukses }) {
     }
 
     setForgotLoading(true);
-    const generatedOtp = Math.floor(100000 + Math.random() * 900000).toString();
-
     try {
-      await emailjs.send(
-        EMAILJS_SERVICE_ID,
-        EMAILJS_TEMPLATE_ID,
-        {
-          email: targetEmail,
-          passcode: generatedOtp
-        },
-        EMAILJS_PUBLIC_KEY
-      );
-
-      sessionStorage.setItem(`otp_val_admin_${targetEmail}`, generatedOtp);
-      sessionStorage.setItem(`otp_exp_admin_${targetEmail}`, (Date.now() + 5 * 60 * 1000).toString());
-
-      alert(`Kode OTP pemulihan berhasil dikirim ke email ${targetEmail}! Silakan cek kotak masuk atau folder spam.`);
+      const res = await axios.post(`${API_BASE_URL}/api/v1/auth/admin/forgot-password`, {
+        email: targetEmail
+      }, {
+        headers: { 'Content-Type': 'application/json' }
+      });
+      alert(res.data?.message || `Kode OTP pemulihan berhasil dikirim ke email ${targetEmail}!`);
       setForgotStep(2);
     } catch (err) {
-      console.error('Gagal kirim via EmailJS:', err);
-      alert(`Gagal mengirim kode verifikasi: ${err.text || err.message || 'Periksa koneksi internet Anda.'}`);
+      const detail = err.response?.data?.detail || err.message;
+      alert(`Gagal mengirim kode verifikasi: ${detail}`);
     } finally {
       setForgotLoading(false);
     }
@@ -216,23 +201,14 @@ export default function LoginAdmin({ setHalaman, onLoginSukses }) {
       return;
     }
 
-    const storedOtp = sessionStorage.getItem(`otp_val_admin_${targetEmail}`);
-    const storedExp = sessionStorage.getItem(`otp_exp_admin_${targetEmail}`);
-
-    if (!storedOtp || storedOtp !== forgotOtp.trim()) {
-      alert('Kode OTP yang Anda masukkan salah!');
-      return;
-    }
-
-    if (storedExp && Date.now() > parseInt(storedExp, 10)) {
-      alert('Kode OTP sudah kedaluwarsa (lebih dari 5 menit). Silakan kirim ulang kode.');
-      setForgotStep(1);
+    if (!/^\d{6}$/.test(forgotOtp.trim())) {
+      alert('Kode OTP harus terdiri dari 6 digit angka.');
       return;
     }
 
     setForgotLoading(true);
     try {
-      const res = await axios.post(`${API_BASE_URL}/api/v1/auth/reset-password`, {
+      const res = await axios.post(`${API_BASE_URL}/api/v1/auth/admin/reset-password`, {
         email: targetEmail,
         otp: forgotOtp.trim(),
         new_password: newPassword
@@ -241,9 +217,6 @@ export default function LoginAdmin({ setHalaman, onLoginSukses }) {
       });
 
       alert(res.data?.message || 'Kata sandi akun admin berhasil diperbarui! Silakan masuk.');
-      
-      sessionStorage.removeItem(`otp_val_admin_${targetEmail}`);
-      sessionStorage.removeItem(`otp_exp_admin_${targetEmail}`);
 
       setShowForgotModal(false);
       setForgotStep(1);

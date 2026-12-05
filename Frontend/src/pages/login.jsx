@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import emailjs from '@emailjs/browser';
 import axios from 'axios';
 import { 
   ArrowLeft, Lock, Mail, User, Phone, Eye, EyeOff, 
@@ -40,11 +39,6 @@ export default function Login({ onKembali, onLoginSukses, setHalaman }) {
   const [showConfirmNewPassword, setShowConfirmNewPassword] = useState(false);
 
   const API_BASE_URL = import.meta.env.VITE_API_URL || 'https://si-umkm-jabar.vercel.app';
-
-  // Kredensial EmailJS Browser SDK
-  const EMAILJS_SERVICE_ID = 'service_vr07rh';
-  const EMAILJS_TEMPLATE_ID = 'template_318btwq';
-  const EMAILJS_PUBLIC_KEY = 'BrC6NgRExKr6v1fz7';
 
   // Style input konsisten: Latar putih bersih dan teks gelap
   const inputStyle = {
@@ -156,27 +150,15 @@ export default function Login({ onKembali, onLoginSukses, setHalaman }) {
     }
 
     setForgotLoading(true);
-    const generatedOtp = Math.floor(100000 + Math.random() * 900000).toString();
-
     try {
-      await emailjs.send(
-        EMAILJS_SERVICE_ID,
-        EMAILJS_TEMPLATE_ID,
-        {
-          email: targetEmail,
-          passcode: generatedOtp
-        },
-        EMAILJS_PUBLIC_KEY
-      );
-
-      sessionStorage.setItem(`otp_val_${targetEmail}`, generatedOtp);
-      sessionStorage.setItem(`otp_exp_${targetEmail}`, (Date.now() + 5 * 60 * 1000).toString());
-
-      alert(`Kode verifikasi OTP berhasil dikirimkan ke email ${targetEmail}! Silakan periksa kotak masuk atau spam.`);
+      const res = await axios.post(`${API_BASE_URL}/api/v1/auth/forgot-password`, {
+        email: targetEmail
+      });
+      alert(res.data.message || `Kode verifikasi OTP berhasil dikirimkan ke email ${targetEmail}!`);
       setForgotStep(2);
     } catch (err) {
-      console.error("Gagal kirim via EmailJS:", err);
-      alert(`Gagal mengirim kode verifikasi: ${err.text || err.message || 'Periksa koneksi internet Anda.'}`);
+      const detail = err.response?.data?.detail || err.message;
+      alert(`Gagal mengirim kode verifikasi: ${detail}`);
     } finally {
       setForgotLoading(false);
     }
@@ -199,17 +181,8 @@ export default function Login({ onKembali, onLoginSukses, setHalaman }) {
       return;
     }
 
-    const storedOtp = sessionStorage.getItem(`otp_val_${targetEmail}`);
-    const storedExp = sessionStorage.getItem(`otp_exp_${targetEmail}`);
-
-    if (!storedOtp || storedOtp !== forgotOtp.trim()) {
-      alert('Kode OTP yang Anda masukkan salah!');
-      return;
-    }
-
-    if (storedExp && Date.now() > parseInt(storedExp, 10)) {
-      alert('Kode OTP sudah kedaluwarsa (lebih dari 5 menit). Silakan minta kode baru.');
-      setForgotStep(1);
+    if (!/^\d{6}$/.test(forgotOtp.trim())) {
+      alert('Kode OTP harus terdiri dari 6 digit angka.');
       return;
     }
 
@@ -222,9 +195,6 @@ export default function Login({ onKembali, onLoginSukses, setHalaman }) {
       });
 
       alert(res.data.message || 'Kata sandi berhasil diperbarui! Silakan masuk menggunakan kata sandi baru.');
-      
-      sessionStorage.removeItem(`otp_val_${targetEmail}`);
-      sessionStorage.removeItem(`otp_exp_${targetEmail}`);
 
       setShowForgotModal(false);
       setForgotStep(1);
