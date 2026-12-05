@@ -142,7 +142,7 @@ export default function LegalitasAdmin({ selectedId }) {
             </div>
 
             {loading ? (
-              <div style={{ padding: 30, textAlign: 'center', color: C.mute }}>Memuat data sertifikasi dari backend...</div>
+              <div style={{ padding: 30, textAlign: 'center', color: C.mute }}>Memuat data sertifikasi dari sistem...</div>
             ) : rows.length === 0 ? (
               <div style={{ padding: 30, textAlign: 'center', color: C.mute }}>Belum ada berkas pengajuan sertifikasi yang masuk.</div>
             ) : isMobile ? (
