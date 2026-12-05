@@ -299,6 +299,87 @@ def login_user(payload: LoginUserRequest, db: Session = Depends(get_db)):
     }
 
 
+@app.get("/api/v1/users/{user_id}", tags=["Umum"], summary="Ambil Profil Pengguna")
+def get_user_profile(user_id: int, db: Session = Depends(get_db)):
+    user = db.query(models.User).filter(
+        models.User.id == user_id,
+        models.User.role == "umum"
+    ).first()
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Profil pengguna tidak ditemukan."
+        )
+
+    profile_photo = db.query(models.UserProfilePhoto).filter(
+        models.UserProfilePhoto.user_id == user_id
+    ).first()
+
+    return {
+        "status": "success",
+        "data": {
+            "id": user.id,
+            "nik": user.nik,
+            "nama": user.nama_lengkap,
+            "nama_lengkap": user.nama_lengkap,
+            "email": user.email,
+            "nomor_whatsapp": user.nomor_whatsapp,
+            "role": user.role,
+            "foto_profil": profile_photo.photo_url if profile_photo else None,
+        },
+    }
+
+
+@app.post("/api/v1/users/{user_id}/profile-photo", tags=["Umum"], summary="Unggah Foto Profil Pengguna")
+async def upload_user_profile_photo(
+    user_id: int,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db)
+):
+    user = db.query(models.User).filter(
+        models.User.id == user_id,
+        models.User.role == "umum"
+    ).first()
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Profil pengguna tidak ditemukan."
+        )
+
+    content_type = (file.content_type or "").lower()
+    file_signature = await file.read(8)
+    await file.seek(0)
+    is_jpeg = content_type == "image/jpeg" and file_signature.startswith(b"\xff\xd8\xff")
+    is_png = content_type == "image/png" and file_signature.startswith(b"\x89PNG\r\n\x1a\n")
+    if not (is_jpeg or is_png):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Foto profil harus berupa gambar JPEG atau PNG yang valid."
+        )
+
+    photo_url = await upload_file_to_supabase(
+        file,
+        folder="profil_user",
+        max_size=5 * 1024 * 1024
+    )
+
+    profile_photo = db.query(models.UserProfilePhoto).filter(
+        models.UserProfilePhoto.user_id == user_id
+    ).first()
+    if profile_photo:
+        profile_photo.photo_url = photo_url
+        profile_photo.updated_at = datetime.utcnow()
+    else:
+        db.add(models.UserProfilePhoto(user_id=user_id, photo_url=photo_url))
+    db.commit()
+
+    return {
+        "status": "success",
+        "message": "Foto profil berhasil diperbarui.",
+        "data": {"foto_profil": photo_url},
+    }
+
+
 # 2. ALUR LUPA PASSWORD
 
 def _send_password_reset_otp(email: str, role: str, db: Session):

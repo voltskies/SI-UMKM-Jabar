@@ -37,6 +37,14 @@ class LoginAttempt(Base):
     updated_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
 
+class UserProfilePhoto(Base):
+    __tablename__ = "user_profile_photos"
+
+    user_id = Column(Integer, ForeignKey("users.id"), primary_key=True)
+    photo_url = Column(String(1000), nullable=False)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+
+
 class UMKM(Base):
     __tablename__ = "umkm"
 

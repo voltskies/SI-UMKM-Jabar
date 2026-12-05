@@ -27,7 +27,7 @@ async def upload_file_to_supabase(
     """
     Fungsi untuk memvalidasi dan mengunggah berkas ke Supabase Storage.
     - file: Objek UploadFile dari FastAPI
-    - folder: Folder tujuan (misal: 'pelatihan', 'sertifikasi', 'bantuan')
+    - folder: Folder tujuan (misal: 'pelatihan', 'sertifikasi', 'bantuan', 'profil_user')
     - return: Public URL file yang tersimpan
     """
     if not file or not file.filename:
