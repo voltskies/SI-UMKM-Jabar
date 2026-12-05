@@ -3,6 +3,7 @@ import AdminLayout from './components/AdminLayout';
 import DashboardAdmin from './pages/DashboardAdmin';
 import BantuanAdmin from './pages/BantuanAdmin';
 import LegalitasAdmin from './pages/LegalitasAdmin';
+import PelatihanAdmin from './pages/PelatihanAdmin';
 import AkunAdmin from './pages/AkunAdmin';
 
 export default function AdminApp({ user, onKeluar, onLogout, onKembali, setHalaman }) {
@@ -32,6 +33,7 @@ export default function AdminApp({ user, onKeluar, onLogout, onKembali, setHalam
     dashboard: <DashboardAdmin go={go} user={activeAdminUser} />,
     bantuan: <BantuanAdmin selectedId={nav.id} go={go} />,
     legalitas: <LegalitasAdmin selectedId={nav.id} />,
+    pelatihan: <PelatihanAdmin selectedId={nav.id} />,
     akun: <AkunAdmin />,
   }[nav.page];
 

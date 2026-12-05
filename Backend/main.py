@@ -105,6 +105,10 @@ class VerifikasiRequest(BaseModel):
     catatan_admin: Optional[str] = None
 
 
+class UpdatePelatihanStatusRequest(BaseModel):
+    status: str
+
+
 def catat_riwayat_status(
     db: Session,
     jenis_pengajuan: str,
@@ -1009,6 +1013,73 @@ def get_notifikasi_admin(db: Session = Depends(get_db)):
             "sertifikasi": sertifikasi,
             "total": pelatihan + bantuan + sertifikasi,
         },
+    }
+
+
+@app.get("/api/v1/admin/pelatihan", tags=["Admin Dinas"], summary="Get Semua Pendaftaran Pelatihan")
+def get_semua_pendaftaran_pelatihan(db: Session = Depends(get_db)):
+    rows = db.query(
+        models.PendaftaranPelatihan,
+        models.User.nama_lengkap,
+        models.User.email,
+        models.User.nomor_whatsapp,
+    ).outerjoin(
+        models.User,
+        models.PendaftaranPelatihan.user_id == models.User.id
+    ).order_by(
+        models.PendaftaranPelatihan.tanggal_daftar.desc(),
+        models.PendaftaranPelatihan.id.desc(),
+    ).all()
+
+    data = [
+        {
+            "id": pendaftaran.id,
+            "user_id": pendaftaran.user_id,
+            "nama_pemohon": nama_pemohon,
+            "email": email,
+            "nomor_whatsapp": nomor_whatsapp,
+            "id_pelatihan": pendaftaran.id_pelatihan,
+            "judul_pelatihan": pendaftaran.judul_pelatihan,
+            "kategori": pendaftaran.kategori,
+            "penyelenggara": pendaftaran.penyelenggara,
+            "metode_belajar": pendaftaran.metode_belajar,
+            "status": pendaftaran.status,
+            "file_syarat": pendaftaran.file_syarat,
+            "tanggal_daftar": pendaftaran.tanggal_daftar,
+        }
+        for pendaftaran, nama_pemohon, email, nomor_whatsapp in rows
+    ]
+    return {"status": "success", "data": data}
+
+
+@app.patch("/api/v1/admin/pelatihan/{pendaftaran_id}", tags=["Admin Dinas"], summary="Perbarui Status Pendaftaran Pelatihan")
+def perbarui_status_pendaftaran_pelatihan(
+    pendaftaran_id: int,
+    payload: UpdatePelatihanStatusRequest,
+    db: Session = Depends(get_db),
+):
+    allowed_statuses = {"Terdaftar", "Diproses", "Disetujui", "Ditolak"}
+    if payload.status not in allowed_statuses:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Status pendaftaran pelatihan tidak valid."
+        )
+
+    pendaftaran = db.query(models.PendaftaranPelatihan).filter(
+        models.PendaftaranPelatihan.id == pendaftaran_id
+    ).first()
+    if not pendaftaran:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Pendaftaran pelatihan tidak ditemukan."
+        )
+
+    pendaftaran.status = payload.status
+    db.commit()
+    return {
+        "status": "success",
+        "message": "Status pendaftaran pelatihan berhasil diperbarui.",
+        "data": {"id": pendaftaran.id, "status": pendaftaran.status},
     }
 
 

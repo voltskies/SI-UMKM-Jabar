@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
-import { LayoutDashboard, HandCoins, ShieldCheck, Users, LogOut, ChevronDown, Menu, X, Bell } from 'lucide-react';
+import { LayoutDashboard, HandCoins, ShieldCheck, Users, GraduationCap, LogOut, ChevronDown, Menu, X, Bell } from 'lucide-react';
 import { API_BASE_URL, C, font } from './common';
 
 const MENU = [
   [null, [['dashboard', 'Dashboard', LayoutDashboard]]],
-  ['Layanan', [['bantuan', 'Bantuan Modal', HandCoins], ['legalitas', 'Sertifikasi Usaha', ShieldCheck]]],
+  ['Layanan', [['pelatihan', 'Pendaftaran Pelatihan', GraduationCap], ['bantuan', 'Bantuan Modal', HandCoins], ['legalitas', 'Sertifikasi Usaha', ShieldCheck]]],
   ['Manajemen', [['akun', 'Data Akun UMKM', Users]]],
 ];
 
@@ -296,26 +296,45 @@ export default function AdminLayout({ page, go, user, onKeluar, children }) {
                     Pengajuan perlu ditindaklanjuti
                   </div>
                   {[
-                    ['Pendaftaran pelatihan', notificationCounts.pelatihan],
-                    ['Permohonan bantuan', notificationCounts.bantuan],
-                    ['Sertifikasi', notificationCounts.sertifikasi],
-                  ].map(([label, count]) => (
-                    <div
-                      key={label}
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        gap: 12,
-                        padding: '8px 0',
-                        borderTop: `1px solid ${C.line}`,
-                        color: C.mute,
-                        fontSize: '0.82rem',
-                      }}
-                    >
-                      <span>{label}</span>
-                      <b style={{ color: C.ink }}>{count}</b>
-                    </div>
-                  ))}
+                    { key: 'pelatihan', label: 'Pendaftaran pelatihan', count: notificationCounts.pelatihan, page: 'pelatihan' },
+                    { key: 'bantuan', label: 'Permohonan bantuan', count: notificationCounts.bantuan, page: 'bantuan' },
+                    { key: 'sertifikasi', label: 'Sertifikasi', count: notificationCounts.sertifikasi, page: 'legalitas' },
+                  ].map(({ key, label, count, page }) => {
+                    const rowStyle = {
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      gap: 12,
+                      width: '100%',
+                      padding: '8px 0',
+                      border: 'none',
+                      borderTop: `1px solid ${C.line}`,
+                      background: 'transparent',
+                      color: C.mute,
+                      fontSize: '0.82rem',
+                      fontFamily: 'inherit',
+                      textAlign: 'left',
+                    };
+
+                    return page ? (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => {
+                          setNotificationOpen(false);
+                          go(page);
+                        }}
+                        style={{ ...rowStyle, cursor: 'pointer' }}
+                      >
+                        <span>{label}</span>
+                        <b style={{ color: C.ink }}>{count}</b>
+                      </button>
+                    ) : (
+                      <div key={key} style={rowStyle}>
+                        <span>{label}</span>
+                        <b style={{ color: C.ink }}>{count}</b>
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </div>
