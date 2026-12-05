@@ -164,7 +164,6 @@ export default function DetailPelatihan({ pelatihan, onKembali, setHalaman, user
         variant="detail"
         label="Kembali ke Katalog"
         onBack={handleKembali}
-        badge="Program Resmi Dinas KUK Jawa Barat"
         title={pelatihan.judul || pelatihan.title}
         subtitle={`Pelatihan & Standardisasi (${pelatihan.kategori})`}
       >

@@ -340,9 +340,6 @@ export default function Sertifikasi({ onKembali, setHalaman, user, onPilihNotif 
         {view === 'dashboard' ? (
           <div>
             <div style={{ marginBottom: '22px', textAlign: 'left' }}>
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', backgroundColor: '#eaf1f1', color: '#255456', padding: '4px 12px', borderRadius: '999px', fontSize: '0.75rem', fontWeight: '700', marginBottom: '8px' }}>
-                <ShieldCheck size={14} /> Pendaftaran Legalitas & Standardisasi Usaha
-              </div>
               <h1 style={{ margin: '0 0 6px', fontSize: 'clamp(21px, 3vw, 26px)', fontWeight: '800', color: '#0F172A', textAlign: 'left', lineHeight: 1.3 }}>
                 Legalitas & Sertifikasi UMKM
               </h1>

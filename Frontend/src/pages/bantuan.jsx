@@ -360,9 +360,6 @@ export default function Bantuan({ onKembali, setHalaman, user, onPilihNotif }) {
         {view === 'dashboard' ? (
           <div>
             <div style={{ marginBottom: '22px', textAlign: 'left' }}>
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', backgroundColor: '#FEF3C7', color: '#B45309', padding: '4px 12px', borderRadius: '999px', fontSize: '0.75rem', fontWeight: '700', marginBottom: '8px' }}>
-                <FileCheck size={14} /> Fasilitasi Pemulihan & Modal UMKM
-              </div>
               <h1 style={{ margin: '0 0 6px', fontSize: 'clamp(21px, 3vw, 26px)', fontWeight: '800', color: '#0F172A', textAlign: 'left', lineHeight: 1.3 }}>
                 Permohonan Bantuan Usaha
               </h1>

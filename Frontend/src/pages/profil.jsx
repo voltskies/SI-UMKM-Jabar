@@ -229,9 +229,6 @@ export default function Profil({ user, onUserUpdated, setHalaman, onKembali, onP
               <h1 style={{ margin: '0 0 6px', fontSize: '1.35rem', fontWeight: '800', color: '#0F172A' }}>
                 {dataUser?.nama || dataUser?.nama_lengkap || 'Pengguna UMKM'}
               </h1>
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', backgroundColor: '#DCFCE7', color: '#166534', padding: '4px 10px', borderRadius: '999px', fontSize: '0.74rem', fontWeight: '700' }}>
-                <ShieldCheck size={14} /> Terverifikasi ({dataUser?.role || 'umum'})
-              </div>
               <div style={{ marginTop: '6px', fontSize: '0.72rem', color: '#64748B' }}>
                 Foto JPG/PNG, maksimal 5 MB
               </div>
