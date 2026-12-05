@@ -598,22 +598,6 @@ export default function AdminLayout({ page, go, user, onUserUpdated, onKeluar, c
                     </div>
                   )}
                 </div>
-                <div
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 6,
-                    color: '#008848',
-                    background: '#EAF1F1',
-                    borderRadius: 999,
-                    padding: '5px 9px',
-                    fontSize: '0.72rem',
-                    fontWeight: 700,
-                    marginBottom: 12,
-                  }}
-                >
-                  <ShieldCheck size={14} /> Admin Dinas
-                </div>
                 <div style={{ fontSize: '0.92rem', fontWeight: 700, color: C.ink, marginBottom: 3 }}>{namaAdmin}</div>
                 <div style={{ fontSize: '0.78rem', color: C.mute, wordBreak: 'break-word' }}>{user?.email}</div>
                 {user?.nip && <div style={{ fontSize: '0.74rem', color: '#94A3B8', marginTop: 4 }}>NIP: {user.nip}</div>}

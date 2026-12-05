@@ -126,7 +126,7 @@ export default function PelatihanAdmin({ selectedId }) {
           </div>
 
           {loading ? (
-            <div style={{ padding: 30, textAlign: 'center', color: C.mute }}>Memuat pendaftaran dari database...</div>
+            <div style={{ padding: 30, textAlign: 'center', color: C.mute }}>Memuat pendaftaran dari sistem...</div>
           ) : filteredData.length === 0 ? (
             <div style={{ padding: 30, textAlign: 'center', color: C.mute }}>
               {data.length === 0 ? 'Belum ada pendaftaran pelatihan.' : 'Tidak ada pendaftaran yang cocok dengan filter.'}

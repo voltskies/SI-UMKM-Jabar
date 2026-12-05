@@ -83,7 +83,7 @@ export default function BantuanAdmin({ selectedId, go }) {
       <Header
         crumbs={['Portal Layanan', 'Layanan', 'Bantuan Modal']}
         title="Pengajuan Bantuan Modal"
-        desc="Kelola dan verifikasi permohonan bantuan modal usaha UMKM yang tersimpan di database."
+        desc="Kelola dan verifikasi permohonan bantuan modal usaha UMKM yang tersimpan di sistem."
         right={<Btn onClick={loadData}>Muat Ulang</Btn>}
       />
       <Card style={isMobile ? { padding: 14 } : {}}>
@@ -103,7 +103,7 @@ export default function BantuanAdmin({ selectedId, go }) {
 
         {loading ? (
           <div style={{ textAlign: 'center', padding: '40px', color: C.mute }}>
-            Memuat data pengajuan dari database...
+            Memuat data pengajuan dari sistem...
           </div>
         ) : isMobile ? (
           rows.length === 0 ? (

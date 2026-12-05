@@ -62,21 +62,18 @@ export default function DashboardAdmin({ go, user }) {
           value={loading ? '...' : bantuanList.length}
           unit="Pengajuan"
           note={`${bantuanMenunggu.length} Menunggu Verifikasi`}
-          icon={HandCoins}
         />
         <StatCard
           label="Pengajuan Legalitas"
           value={loading ? '...' : sertifList.length}
           unit="Pengajuan"
           note={`${sertifMenunggu.length} Menunggu Verifikasi`}
-          icon={ShieldCheck}
         />
         <StatCard
           label="Perlu Ditindaklanjuti"
           value={loading ? '...' : totalAntrean}
           unit="Berkas"
           note="Memerlukan respon admin hari ini"
-          icon={ClipboardList}
         />
       </div>
 
