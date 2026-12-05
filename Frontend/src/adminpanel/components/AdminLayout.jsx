@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
-import { LayoutDashboard, HandCoins, ShieldCheck, Users, GraduationCap, LogOut, ChevronDown, Menu, X, Bell } from 'lucide-react';
+import { LayoutDashboard, HandCoins, ShieldCheck, Users, GraduationCap, LogOut, ChevronDown, Menu, X, Bell, Camera, Trash2, LoaderCircle } from 'lucide-react';
 import { API_BASE_URL, C, font } from './common';
 
 const MENU = [
@@ -9,14 +9,115 @@ const MENU = [
   ['Manajemen', [['akun', 'Data Akun UMKM', Users]]],
 ];
 
-export default function AdminLayout({ page, go, user, onKeluar, children }) {
+export default function AdminLayout({ page, go, user, onUserUpdated, onKeluar, children }) {
   const [isMobile, setIsMobile] = useState(() => (typeof window !== 'undefined' ? window.innerWidth < 768 : false));
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [profilePhotoUrl, setProfilePhotoUrl] = useState(user?.foto_profil || null);
+  const [profilePhotoLoading, setProfilePhotoLoading] = useState(false);
+  const [profilePhotoError, setProfilePhotoError] = useState('');
+  const [profilePhotoSuccess, setProfilePhotoSuccess] = useState('');
   const [notificationOpen, setNotificationOpen] = useState(false);
   const [notificationCounts, setNotificationCounts] = useState({ pelatihan: 0, bantuan: 0, sertifikasi: 0, total: 0 });
   const profileRef = useRef(null);
+  const profilePhotoInputRef = useRef(null);
   const namaAdmin = user?.nama?.trim() || 'Administrator Dinas';
+  const adminId = user?.id;
+
+  useEffect(() => {
+    if (!adminId || user?.role !== 'admin') return undefined;
+    let active = true;
+
+    axios.get(`${API_BASE_URL}/api/v1/admin/users/${adminId}/profile-photo`)
+      .then((response) => {
+        if (!active) return;
+        const photoUrl = response.data?.data?.foto_profil || null;
+        setProfilePhotoUrl(photoUrl);
+        if (typeof onUserUpdated === 'function') {
+          onUserUpdated((currentUser) => currentUser ? { ...currentUser, foto_profil: photoUrl } : currentUser);
+        }
+      })
+      .catch((error) => {
+        if (!active) return;
+        console.error('Gagal memuat foto profil admin:', error);
+        setProfilePhotoError(error.response?.data?.detail || error.message || 'Gagal memuat foto profil admin.');
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [adminId, user?.role, onUserUpdated]);
+
+  const simpanFotoProfilAdmin = (photoUrl) => {
+    const updatedUser = { ...user, foto_profil: photoUrl };
+    setProfilePhotoUrl(photoUrl);
+    if (typeof onUserUpdated === 'function') onUserUpdated(updatedUser);
+    localStorage.setItem('user_umkm', JSON.stringify(updatedUser));
+    localStorage.setItem('admin_umkm', JSON.stringify(updatedUser));
+  };
+
+  const handlePilihFotoProfil = async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setProfilePhotoError('');
+    setProfilePhotoSuccess('');
+    if (!['image/jpeg', 'image/png'].includes(file.type)) {
+      setProfilePhotoError('Pilih foto berformat JPG atau PNG.');
+      event.target.value = '';
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setProfilePhotoError('Ukuran foto maksimal 5 MB.');
+      event.target.value = '';
+      return;
+    }
+    if (!adminId) {
+      setProfilePhotoError('Tidak dapat menemukan akun admin. Silakan masuk kembali.');
+      event.target.value = '';
+      return;
+    }
+
+    setProfilePhotoLoading(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const response = await axios.post(
+        `${API_BASE_URL}/api/v1/admin/users/${adminId}/profile-photo`,
+        formData
+      );
+      const photoUrl = response.data?.data?.foto_profil;
+      if (!photoUrl) throw new Error('Server tidak mengembalikan URL foto profil.');
+      simpanFotoProfilAdmin(photoUrl);
+      setProfilePhotoSuccess('Foto profil berhasil diperbarui.');
+    } catch (error) {
+      setProfilePhotoError(error.response?.data?.detail || error.message || 'Gagal mengunggah foto profil.');
+    } finally {
+      setProfilePhotoLoading(false);
+      event.target.value = '';
+    }
+  };
+
+  const handleHapusFotoProfil = async () => {
+    if (!adminId) {
+      setProfilePhotoError('Tidak dapat menemukan akun admin. Silakan masuk kembali.');
+      setProfilePhotoSuccess('');
+      return;
+    }
+
+    setProfilePhotoError('');
+    setProfilePhotoSuccess('');
+    setProfilePhotoLoading(true);
+    try {
+      await axios.delete(`${API_BASE_URL}/api/v1/admin/users/${adminId}/profile-photo`);
+      simpanFotoProfilAdmin(null);
+      setProfilePhotoSuccess('Foto profil berhasil dihapus.');
+    } catch (error) {
+      setProfilePhotoError(error.response?.data?.detail || error.message || 'Gagal menghapus foto profil.');
+    } finally {
+      setProfilePhotoLoading(false);
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -372,9 +473,12 @@ export default function AdminLayout({ page, go, user, onKeluar, children }) {
                     placeItems: 'center',
                     fontSize: '0.75rem',
                     flexShrink: 0,
+                    overflow: 'hidden',
                   }}
                 >
-                  {namaAdmin.charAt(0).toUpperCase()}
+                  {profilePhotoUrl ? (
+                    <img src={profilePhotoUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  ) : namaAdmin.charAt(0).toUpperCase()}
                 </span>
                 <span
                   style={{
@@ -406,6 +510,94 @@ export default function AdminLayout({ page, go, user, onKeluar, children }) {
                     boxSizing: 'border-box',
                   }}
                 >
+                <div style={{ display: 'grid', justifyItems: 'center', gap: 9, marginBottom: 14 }}>
+                  <div
+                    style={{
+                      width: 64,
+                      height: 64,
+                      borderRadius: '50%',
+                      background: '#164E43',
+                      color: '#fff',
+                      display: 'grid',
+                      placeItems: 'center',
+                      overflow: 'hidden',
+                      fontSize: '1.5rem',
+                      fontWeight: 700,
+                    }}
+                  >
+                    {profilePhotoUrl ? (
+                      <img src={profilePhotoUrl} alt="Foto profil admin" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    ) : namaAdmin.charAt(0).toUpperCase()}
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => profilePhotoInputRef.current?.click()}
+                      disabled={profilePhotoLoading}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 5,
+                        padding: '7px 10px',
+                        border: `1px solid ${C.line}`,
+                        borderRadius: 8,
+                        background: '#fff',
+                        color: C.ink,
+                        fontSize: '0.76rem',
+                        fontWeight: 600,
+                        cursor: profilePhotoLoading ? 'wait' : 'pointer',
+                      }}
+                    >
+                      {profilePhotoLoading ? <LoaderCircle size={14} /> : <Camera size={14} />}
+                      {profilePhotoUrl ? 'Ganti foto' : 'Tambah foto'}
+                    </button>
+                    {profilePhotoUrl && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={handleHapusFotoProfil}
+                        disabled={profilePhotoLoading}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 5,
+                          padding: '7px 10px',
+                          border: '1px solid #FECACA',
+                          borderRadius: 8,
+                          background: '#fff',
+                          color: '#B91C1C',
+                          fontSize: '0.76rem',
+                          fontWeight: 600,
+                          cursor: profilePhotoLoading ? 'wait' : 'pointer',
+                        }}
+                      >
+                        <Trash2 size={14} /> Hapus foto
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    ref={profilePhotoInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png"
+                    onChange={handlePilihFotoProfil}
+                    disabled={profilePhotoLoading}
+                    style={{ display: 'none' }}
+                  />
+                  <div style={{ color: C.mute, fontSize: '0.7rem' }}>JPG/PNG, maksimal 5 MB</div>
+                  {(profilePhotoError || profilePhotoSuccess) && (
+                    <div
+                      role={profilePhotoError ? 'alert' : 'status'}
+                      style={{
+                        color: profilePhotoError ? '#B91C1C' : '#166534',
+                        fontSize: '0.74rem',
+                        textAlign: 'center',
+                      }}
+                    >
+                      {profilePhotoError || profilePhotoSuccess}
+                    </div>
+                  )}
+                </div>
                 <div
                   style={{
                     display: 'inline-flex',

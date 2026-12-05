@@ -339,21 +339,22 @@ def get_user_profile(user_id: int, db: Session = Depends(get_db)):
     }
 
 
-@app.post("/api/v1/users/{user_id}/profile-photo", tags=["Umum"], summary="Unggah Foto Profil Pengguna")
-async def upload_user_profile_photo(
-    user_id: int,
-    file: UploadFile = File(...),
-    db: Session = Depends(get_db)
-):
+def _get_user_for_profile_photo(user_id: int, role: str, db: Session):
     user = db.query(models.User).filter(
         models.User.id == user_id,
-        models.User.role == "umum"
+        models.User.role == role
     ).first()
     if not user:
+        profile_name = "admin" if role == "admin" else "pengguna"
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Profil pengguna tidak ditemukan."
+            detail=f"Profil {profile_name} tidak ditemukan."
         )
+    return user
+
+
+async def _save_profile_photo(user_id: int, role: str, folder: str, file: UploadFile, db: Session):
+    _get_user_for_profile_photo(user_id, role, db)
 
     content_type = (file.content_type or "").lower()
     file_signature = await file.read(8)
@@ -368,10 +369,9 @@ async def upload_user_profile_photo(
 
     photo_url = await upload_file_to_supabase(
         file,
-        folder="profil_user",
+        folder=folder,
         max_size=5 * 1024 * 1024
     )
-
     profile_photo = db.query(models.UserProfilePhoto).filter(
         models.UserProfilePhoto.user_id == user_id
     ).first()
@@ -381,6 +381,27 @@ async def upload_user_profile_photo(
     else:
         db.add(models.UserProfilePhoto(user_id=user_id, photo_url=photo_url))
     db.commit()
+    return photo_url
+
+
+def _delete_profile_photo(user_id: int, role: str, db: Session):
+    _get_user_for_profile_photo(user_id, role, db)
+    profile_photo = db.query(models.UserProfilePhoto).filter(
+        models.UserProfilePhoto.user_id == user_id
+    ).first()
+    if profile_photo:
+        delete_file_from_supabase(profile_photo.photo_url)
+        db.delete(profile_photo)
+        db.commit()
+
+
+@app.post("/api/v1/users/{user_id}/profile-photo", tags=["Umum"], summary="Unggah Foto Profil Pengguna")
+async def upload_user_profile_photo(
+    user_id: int,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db)
+):
+    photo_url = await _save_profile_photo(user_id, "umum", "profil_user", file, db)
 
     return {
         "status": "success",
@@ -391,27 +412,47 @@ async def upload_user_profile_photo(
 
 @app.delete("/api/v1/users/{user_id}/profile-photo", tags=["Umum"], summary="Hapus Foto Profil Pengguna")
 def delete_user_profile_photo(user_id: int, db: Session = Depends(get_db)):
-    user = db.query(models.User).filter(
-        models.User.id == user_id,
-        models.User.role == "umum"
-    ).first()
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Profil pengguna tidak ditemukan."
-        )
-
-    profile_photo = db.query(models.UserProfilePhoto).filter(
-        models.UserProfilePhoto.user_id == user_id
-    ).first()
-    if profile_photo:
-        delete_file_from_supabase(profile_photo.photo_url)
-        db.delete(profile_photo)
-        db.commit()
+    _delete_profile_photo(user_id, "umum", db)
 
     return {
         "status": "success",
         "message": "Foto profil berhasil dihapus.",
+        "data": {"foto_profil": None},
+    }
+
+
+@app.get("/api/v1/admin/users/{user_id}/profile-photo", tags=["Admin Dinas"], summary="Ambil Foto Profil Admin")
+def get_admin_profile_photo(user_id: int, db: Session = Depends(get_db)):
+    _get_user_for_profile_photo(user_id, "admin", db)
+    profile_photo = db.query(models.UserProfilePhoto).filter(
+        models.UserProfilePhoto.user_id == user_id
+    ).first()
+    return {
+        "status": "success",
+        "data": {"foto_profil": profile_photo.photo_url if profile_photo else None},
+    }
+
+
+@app.post("/api/v1/admin/users/{user_id}/profile-photo", tags=["Admin Dinas"], summary="Unggah Foto Profil Admin")
+async def upload_admin_profile_photo(
+    user_id: int,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db)
+):
+    photo_url = await _save_profile_photo(user_id, "admin", "profil_admin", file, db)
+    return {
+        "status": "success",
+        "message": "Foto profil admin berhasil diperbarui.",
+        "data": {"foto_profil": photo_url},
+    }
+
+
+@app.delete("/api/v1/admin/users/{user_id}/profile-photo", tags=["Admin Dinas"], summary="Hapus Foto Profil Admin")
+def delete_admin_profile_photo(user_id: int, db: Session = Depends(get_db)):
+    _delete_profile_photo(user_id, "admin", db)
+    return {
+        "status": "success",
+        "message": "Foto profil admin berhasil dihapus.",
         "data": {"foto_profil": None},
     }
 

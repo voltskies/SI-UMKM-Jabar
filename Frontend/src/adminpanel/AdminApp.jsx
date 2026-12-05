@@ -6,7 +6,7 @@ import LegalitasAdmin from './pages/LegalitasAdmin';
 import PelatihanAdmin from './pages/PelatihanAdmin';
 import AkunAdmin from './pages/AkunAdmin';
 
-export default function AdminApp({ user, onKeluar, onLogout, onKembali, setHalaman }) {
+export default function AdminApp({ user, onUserUpdated, onKeluar, onLogout, onKembali, setHalaman }) {
   const [nav, setNav] = useState({ page: 'dashboard', id: null });
   const go = (page, id = null) => { setNav({ page, id }); window.scrollTo({ top: 0 }); };
 
@@ -38,7 +38,7 @@ export default function AdminApp({ user, onKeluar, onLogout, onKembali, setHalam
   }[nav.page];
 
   return (
-    <AdminLayout page={nav.page} go={go} user={activeAdminUser} onKeluar={handleExit}>
+    <AdminLayout page={nav.page} go={go} user={activeAdminUser} onUserUpdated={onUserUpdated} onKeluar={handleExit}>
       {halaman}
     </AdminLayout>
   );

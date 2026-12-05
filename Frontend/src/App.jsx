@@ -72,6 +72,7 @@ export default function App() {
       <>
         <AdminApp 
           user={currentUser} 
+          onUserUpdated={setCurrentUser}
           onKeluar={handleLogout}
           setHalaman={navigasiHalaman} 
         />
