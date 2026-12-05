@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import axios from 'axios';
 import { Users, Search, ExternalLink } from 'lucide-react';
 
 import Navbar from '../component/navbar';
@@ -11,6 +12,26 @@ import fotoPelatihan6 from '../assets/pelatihan6.jpg';
 export default function Pelatihan({ onKembali, onPilihPelatihan, setHalaman, user, onPilihNotif }) {
   const [keyword, setKeyword] = useState('');
   const [filterKategori, setFilterKategori] = useState('Semua');
+  const [statusKuota, setStatusKuota] = useState({});
+
+  useEffect(() => {
+    const envUrl = import.meta.env.VITE_API_URL;
+    let apiUrl = (envUrl && !envUrl.includes('127.0.0.1') && !envUrl.includes('localhost'))
+      ? envUrl
+      : 'https://si-umkm-jabar.vercel.app';
+    if (apiUrl.startsWith('http://')) apiUrl = apiUrl.replace('http://', 'https://');
+
+    axios.get(`${apiUrl}/api/v1/layanan/pelatihan-kuota`)
+      .then((response) => {
+        const daftarKuota = Array.isArray(response.data?.data) ? response.data.data : [];
+        setStatusKuota(Object.fromEntries(
+          daftarKuota.map((item) => [item.id_pelatihan, item])
+        ));
+      })
+      .catch((error) => {
+        console.error('Gagal memuat status kuota pelatihan:', error);
+      });
+  }, []);
 
   // Navigasi kembali ke beranda
   const handleKembaliKeBeranda = () => {
@@ -208,7 +229,13 @@ export default function Pelatihan({ onKembali, onPilihPelatihan, setHalaman, use
           gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))',
           gap: '24px'
         }}>
-          {filtered.map((item) => (
+          {filtered.map((item) => {
+            const kuotaAktif = statusKuota[item.id];
+            const pesertaAktif = kuotaAktif?.peserta ?? item.peserta ?? 0;
+            const kuotaPenuh = pesertaAktif >= item.kuota;
+            const hampirPenuh = !kuotaPenuh && (pesertaAktif / item.kuota) >= 0.8;
+
+            return (
             <div
               key={item.id}
               onClick={() => handleKlikPelatihan(item)}
@@ -256,6 +283,22 @@ export default function Pelatihan({ onKembali, onPilihPelatihan, setHalaman, use
                 }}>
                   {item.kategori}
                 </div>
+                {(kuotaPenuh || hampirPenuh) && (
+                  <div style={{
+                    position: 'absolute',
+                    top: '12px',
+                    right: '12px',
+                    backgroundColor: kuotaPenuh ? '#B91C1C' : '#B45309',
+                    color: '#FFFFFF',
+                    padding: '4px 10px',
+                    borderRadius: '999px',
+                    fontSize: '0.72rem',
+                    fontWeight: '800',
+                    boxShadow: '0 2px 8px rgba(15,23,42,0.18)'
+                  }}>
+                    {kuotaPenuh ? 'Kuota Penuh' : 'Hampir Penuh'}
+                  </div>
+                )}
                 <div style={{
                   position: 'absolute',
                   bottom: 0,
@@ -303,7 +346,11 @@ export default function Pelatihan({ onKembali, onPilihPelatihan, setHalaman, use
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <Users size={16} color="#255456" />
-                    <span>Kuota: <strong>{item.kuota.toLocaleString('id-ID')} Peserta</strong></span>
+                    <span>
+                      {kuotaPenuh
+                        ? <strong>Kuota sudah penuh</strong>
+                        : <>Kuota: <strong>{item.kuota.toLocaleString('id-ID')} Peserta</strong></>}
+                    </span>
                   </div>
                   <span style={{ color: '#255456', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '4px' }}>
                     Detail & Daftar <ExternalLink size={14} />
@@ -311,7 +358,8 @@ export default function Pelatihan({ onKembali, onPilihPelatihan, setHalaman, use
                 </div>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
 
       </main>

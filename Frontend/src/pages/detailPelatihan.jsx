@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import axios from 'axios';
 import { 
   Users, GraduationCap, RefreshCw, Share2,
@@ -18,8 +18,7 @@ export default function DetailPelatihan({ pelatihan, onKembali, setHalaman, user
   // State untuk modal share & status copy link
   const [bukaModalShare, setBukaModalShare] = useState(false);
   const [sudahDisalin, setSudahDisalin] = useState(false);
-
-  if (!pelatihan) return null;
+  const [kuotaAktif, setKuotaAktif] = useState(null);
 
   const envUrl = import.meta.env.VITE_API_URL;
   let cleanUrl = (envUrl && !envUrl.includes('127.0.0.1') && !envUrl.includes('localhost')) ? envUrl : 'https://si-umkm-jabar.vercel.app';
@@ -30,7 +29,19 @@ export default function DetailPelatihan({ pelatihan, onKembali, setHalaman, user
 
   const API_BASE_URL = cleanUrl;
   const shareUrl = window.location.href;
-  const shareTitle = `Ayo ikuti pelatihan UMKM Jabar: "${pelatihan.judul || pelatihan.title}" dari ${pelatihan.penyelenggara || 'Dinas KUK Jawa Barat'}!`;
+  const shareTitle = `Ayo ikuti pelatihan UMKM Jabar: "${pelatihan?.judul || pelatihan?.title}" dari ${pelatihan?.penyelenggara || 'Dinas KUK Jawa Barat'}!`;
+
+  useEffect(() => {
+    if (!pelatihan) return;
+    axios.get(`${API_BASE_URL}/api/v1/layanan/pelatihan-kuota`)
+      .then((response) => {
+        const daftarKuota = Array.isArray(response.data?.data) ? response.data.data : [];
+        setKuotaAktif(daftarKuota.find((item) => item.id_pelatihan === parseInt(pelatihan.id || 1, 10)) || null);
+      })
+      .catch((error) => {
+        console.error('Gagal memuat status kuota pelatihan:', error);
+      });
+  }, [API_BASE_URL, pelatihan?.id]);
 
   // Fungsi Salin Link
   const handleSalinLink = () => {
@@ -44,6 +55,8 @@ export default function DetailPelatihan({ pelatihan, onKembali, setHalaman, user
   const linkFacebook = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`;
   const linkTwitter = `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareTitle)}&url=${encodeURIComponent(shareUrl)}`;
   const linkTelegram = `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareTitle)}`;
+  const kuotaPenuh = kuotaAktif ? kuotaAktif.status_kuota === 'Penuh' : false;
+  const hampirPenuh = kuotaAktif ? kuotaAktif.status_kuota === 'Hampir Penuh' : false;
 
   const handleKlikDaftar = async () => {
     setErrorMsg('');
@@ -96,6 +109,15 @@ export default function DetailPelatihan({ pelatihan, onKembali, setHalaman, user
 
       if (response.data?.status === 'success' || response.status === 200 || response.status === 201) {
         setSuksesMsg(response.data?.message || 'Pendaftaran pelatihan berhasil disimpan!');
+        setKuotaAktif((current) => current ? {
+          ...current,
+          peserta: Math.min(current.peserta + 1, current.kuota),
+          sisa: Math.max(current.sisa - 1, 0),
+          persentase: Math.min(Math.round(((current.peserta + 1) / current.kuota) * 100), 100),
+          status_kuota: (current.peserta + 1) >= current.kuota
+            ? 'Penuh'
+            : (((current.peserta + 1) / current.kuota) >= 0.8 ? 'Hampir Penuh' : null),
+        } : current);
         window.dispatchEvent(new Event('update_notifikasi'));
       }
     } catch (err) {
@@ -132,6 +154,8 @@ export default function DetailPelatihan({ pelatihan, onKembali, setHalaman, user
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  if (!pelatihan) return null;
+
   return (
     <div className="page-detail-root" style={{ backgroundColor: '#F8FAFC', minHeight: '100svh', display: 'flex', flexDirection: 'column', fontFamily: 'Inter, system-ui, sans-serif', isolation: 'isolate' }}>
       <Navbar setHalaman={setHalaman} user={user} mode="solid-sticky" onPilihNotif={onPilihNotif} />
@@ -161,7 +185,10 @@ export default function DetailPelatihan({ pelatihan, onKembali, setHalaman, user
             </span>
             <div>
               <div className="detail-pelatihan-meta-card__label">Kapasitas Kuota</div>
-              <div className="detail-pelatihan-meta-card__value">{pelatihan.kuota || pelatihan.peserta || 150} Peserta</div>
+              <div className="detail-pelatihan-meta-card__value">
+                {kuotaAktif?.kuota || pelatihan.kuota || pelatihan.peserta || 150} Peserta
+                {kuotaPenuh ? ' - Penuh' : hampirPenuh ? ' - Hampir Penuh' : ''}
+              </div>
             </div>
           </div>
 
@@ -226,6 +253,18 @@ export default function DetailPelatihan({ pelatihan, onKembali, setHalaman, user
                 Pendaftaran Pelatihan
               </h3>
 
+              {kuotaPenuh && (
+                <div style={{ backgroundColor: '#FEF2F2', border: '1px solid #FCA5A5', color: '#991B1B', padding: '11px', borderRadius: '8px', marginBottom: '14px', fontSize: '0.82rem', fontWeight: '700', textAlign: 'left' }}>
+                  Kuota pelatihan sudah penuh. Pendaftaran baru tidak dapat diterima.
+                </div>
+              )}
+
+              {!kuotaPenuh && hampirPenuh && (
+                <div style={{ backgroundColor: '#FFFBEB', border: '1px solid #FCD34D', color: '#92400E', padding: '11px', borderRadius: '8px', marginBottom: '14px', fontSize: '0.82rem', fontWeight: '700', textAlign: 'left' }}>
+                  Kuota hampir penuh. Sisa kapasitas: {kuotaAktif?.sisa ?? 0} peserta.
+                </div>
+              )}
+
               {errorMsg && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', backgroundColor: '#FEF2F2', border: '1px solid #F87171', color: '#991B1B', padding: '11px', borderRadius: '8px', marginBottom: '14px', fontSize: '0.82rem', textAlign: 'left' }}>
                   <AlertCircle size={16} />
@@ -277,25 +316,25 @@ export default function DetailPelatihan({ pelatihan, onKembali, setHalaman, user
               {/* Tombol Aksi */}
               <button
                 type="button"
-                disabled={loading || !berkasSyarat}
+                disabled={loading || !berkasSyarat || kuotaPenuh}
                 onClick={handleKlikDaftar}
                 style={{
                   width: '100%',
-                  backgroundColor: loading 
-                    ? '#94A3B8' 
+                  backgroundColor: (loading || kuotaPenuh)
+                    ? '#94A3B8'
                     : (!berkasSyarat ? '#CBD5E1' : '#D97706'),
-                  color: !berkasSyarat ? '#64748B' : '#FFFFFF',
+                  color: (!berkasSyarat || kuotaPenuh) ? '#64748B' : '#FFFFFF',
                   border: 'none',
                   padding: '13px',
                   borderRadius: '10px',
                   fontWeight: '700',
                   fontSize: '0.92rem',
-                  cursor: (loading || !berkasSyarat) ? 'not-allowed' : 'pointer',
-                  boxShadow: (!berkasSyarat || loading) ? 'none' : '0 4px 14px rgba(217, 119, 6, 0.35)',
+                  cursor: (loading || !berkasSyarat || kuotaPenuh) ? 'not-allowed' : 'pointer',
+                  boxShadow: (!berkasSyarat || loading || kuotaPenuh) ? 'none' : '0 4px 14px rgba(217, 119, 6, 0.35)',
                   transition: 'all 0.2s ease'
                 }}
               >
-                {loading ? 'Memproses Pendaftaran...' : 'Daftar Sekarang'}
+                {kuotaPenuh ? 'Kuota Sudah Penuh' : (loading ? 'Memproses Pendaftaran...' : 'Daftar Sekarang')}
               </button>
 
               <button

@@ -55,6 +55,15 @@ app = FastAPI(
     openapi_tags=tags_metadata
 )
 
+PELATIHAN_KAPASITAS = {
+    1: {"kuota": 250, "peserta_awal": 180},
+    2: {"kuota": 150, "peserta_awal": 95},
+    3: {"kuota": 300, "peserta_awal": 240},
+    4: {"kuota": 120, "peserta_awal": 70},
+    5: {"kuota": 80, "peserta_awal": 60},
+    6: {"kuota": 200, "peserta_awal": 165},
+}
+
 # CORS
 origins = [
     "http://localhost:5173",
@@ -589,6 +598,16 @@ async def daftar_pelatihan(
     db: Session = Depends(get_db)
 ):
     try:
+        kapasitas = PELATIHAN_KAPASITAS.get(id_pelatihan)
+        if kapasitas:
+            peserta_baru = db.query(models.PendaftaranPelatihan).filter(
+                models.PendaftaranPelatihan.id_pelatihan == id_pelatihan,
+                models.PendaftaranPelatihan.status.in_(["Terdaftar", "Diproses", "Disetujui"])
+            ).count()
+            peserta_saat_ini = kapasitas["peserta_awal"] + peserta_baru
+            if peserta_saat_ini >= kapasitas["kuota"]:
+                raise HTTPException(status_code=400, detail="Maaf, kuota pelatihan ini sudah penuh.")
+
         sudah_daftar = db.query(models.PendaftaranPelatihan).filter(
             models.PendaftaranPelatihan.user_id == user_id,
             models.PendaftaranPelatihan.id_pelatihan == id_pelatihan
@@ -639,6 +658,34 @@ async def daftar_pelatihan(
             status_code=400,
             detail=f"Gagal menyimpan pendaftaran ke database: {str(e)}"
         )
+
+
+@app.get("/api/v1/layanan/pelatihan-kuota", tags=["Pelatihan"], summary="Ambil Status Kuota Pelatihan")
+def get_status_kuota_pelatihan(db: Session = Depends(get_db)):
+    active_registrations = db.query(models.PendaftaranPelatihan).filter(
+        models.PendaftaranPelatihan.status.in_(["Terdaftar", "Diproses", "Disetujui"])
+    ).all()
+
+    jumlah_per_pelatihan = {}
+    for pendaftaran in active_registrations:
+        jumlah_per_pelatihan[pendaftaran.id_pelatihan] = jumlah_per_pelatihan.get(pendaftaran.id_pelatihan, 0) + 1
+
+    data = []
+    for id_pelatihan, kapasitas in PELATIHAN_KAPASITAS.items():
+        peserta = kapasitas["peserta_awal"] + jumlah_per_pelatihan.get(id_pelatihan, 0)
+        kuota = kapasitas["kuota"]
+        persentase = round((peserta / kuota) * 100) if kuota > 0 else 100
+        status_kuota = "Penuh" if peserta >= kuota else ("Hampir Penuh" if persentase >= 80 else None)
+        data.append({
+            "id_pelatihan": id_pelatihan,
+            "kuota": kuota,
+            "peserta": min(peserta, kuota),
+            "sisa": max(kuota - peserta, 0),
+            "persentase": min(persentase, 100),
+            "status_kuota": status_kuota,
+        })
+
+    return {"status": "success", "data": data}
 
 
 @app.get("/api/v1/layanan/pendaftaran-pelatihan/user/{user_id}", tags=["Pelaku UMKM"], summary="Ambil Riwayat Pelatihan User")
