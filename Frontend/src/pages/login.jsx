@@ -4,6 +4,7 @@ import {
   ArrowLeft, Lock, Mail, User, Phone, Eye, EyeOff, 
   ShieldCheck, ArrowRight, CreditCard, KeyRound, X
 } from 'lucide-react';
+import { offerPasswordSave } from '../utils/passwordManager';
 import bgLogin from '../assets/login.jpg';
 
 export default function Login({ onKembali, onLoginSukses, setHalaman }) {
@@ -115,6 +116,11 @@ export default function Login({ onKembali, onLoginSukses, setHalaman }) {
 
         if (rememberMe) {
           localStorage.setItem('remembered_umkm_email', email.trim().toLowerCase());
+          try {
+            await offerPasswordSave(email.trim().toLowerCase(), password, res.data.data.nama);
+          } catch (credentialError) {
+            console.warn('Browser tidak dapat menyimpan password melalui password manager.', credentialError);
+          }
         } else {
           localStorage.removeItem('remembered_umkm_email');
         }

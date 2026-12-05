@@ -4,6 +4,7 @@ import {
   ArrowLeft, ArrowRight, Mail, Lock, User, CreditCard, 
   Briefcase, Eye, EyeOff, X 
 } from 'lucide-react';
+import { offerPasswordSave } from '../utils/passwordManager';
 import bgLogin from '../assets/diskuk.jpg';
 
 // Konfigurasi URL Backend FastAPI yang benar
@@ -126,6 +127,11 @@ export default function LoginAdmin({ setHalaman, onLoginSukses }) {
         const userData = res.data?.data || res.data?.user || res.data;
         if (rememberMe) {
           localStorage.setItem('remembered_admin_email', email.trim().toLowerCase());
+          try {
+            await offerPasswordSave(email.trim().toLowerCase(), password, userData.nama || 'Administrator');
+          } catch (credentialError) {
+            console.warn('Browser tidak dapat menyimpan password melalui password manager.', credentialError);
+          }
         } else {
           localStorage.removeItem('remembered_admin_email');
         }
