@@ -15,8 +15,9 @@ export default function Login({ onKembali, onLoginSukses, setHalaman }) {
 
   // State data formulir autentikasi
   const [namaLengkap, setNamaLengkap] = useState('');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(() => localStorage.getItem('remembered_umkm_email') || '');
   const [password, setPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState(() => Boolean(localStorage.getItem('remembered_umkm_email')));
   const [confirmPassword, setConfirmPassword] = useState('');
   const [nomorWhatsapp, setNomorWhatsapp] = useState('');
   const [nik, setNik] = useState('');
@@ -111,6 +112,12 @@ export default function Login({ onKembali, onLoginSukses, setHalaman }) {
           email: email.trim().toLowerCase(), 
           password: password 
         });
+
+        if (rememberMe) {
+          localStorage.setItem('remembered_umkm_email', email.trim().toLowerCase());
+        } else {
+          localStorage.removeItem('remembered_umkm_email');
+        }
 
         localStorage.setItem('user_umkm', JSON.stringify(res.data.data));
         localStorage.setItem('token', 'session-token-umkm-jabar');
@@ -364,6 +371,8 @@ export default function Login({ onKembali, onLoginSukses, setHalaman }) {
                     <Mail size={17} color="#94A3B8" style={{ position: 'absolute', left: '13px', top: '50%', transform: 'translateY(-50%)' }} />
                     <input 
                       type="email" 
+                      name={isRegister ? 'email' : 'username'}
+                      autoComplete={isRegister ? 'email' : 'username'}
                       required 
                       placeholder="contoh: nama@gmail.com" 
                       value={email} 
@@ -382,6 +391,8 @@ export default function Login({ onKembali, onLoginSukses, setHalaman }) {
                       <Lock size={17} color="#94A3B8" style={{ position: 'absolute', left: '13px', top: '50%', transform: 'translateY(-50%)' }} />
                       <input 
                         type={showPassword ? 'text' : 'password'} 
+                        name="password"
+                        autoComplete={isRegister ? 'new-password' : 'current-password'}
                         required 
                         placeholder="Min. 6 karakter" 
                         value={password} 
@@ -440,7 +451,17 @@ export default function Login({ onKembali, onLoginSukses, setHalaman }) {
                 {!isRegister && (
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.82rem', color: 'rgba(255,255,255,0.85)' }}>
                     <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-                      <input type="checkbox" style={{ accentColor: '#164E43', width: '16px', height: '16px', margin: 0 }} />
+                      <input
+                        type="checkbox"
+                        checked={rememberMe}
+                        onChange={(e) => {
+                          setRememberMe(e.target.checked);
+                          if (!e.target.checked) {
+                            localStorage.removeItem('remembered_umkm_email');
+                          }
+                        }}
+                        style={{ accentColor: '#164E43', width: '16px', height: '16px', margin: 0 }}
+                      />
                       Ingat saya
                     </label>
                     <span

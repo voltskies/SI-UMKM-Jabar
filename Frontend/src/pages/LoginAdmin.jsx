@@ -56,8 +56,9 @@ export default function LoginAdmin({ setHalaman, onLoginSukses }) {
   const [nama, setNama] = useState('');
   const [nip, setNip] = useState('');
   const [jabatan, setJabatan] = useState('');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(() => localStorage.getItem('remembered_admin_email') || '');
   const [password, setPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState(() => Boolean(localStorage.getItem('remembered_admin_email')));
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -123,6 +124,12 @@ export default function LoginAdmin({ setHalaman, onLoginSukses }) {
         });
 
         const userData = res.data?.data || res.data?.user || res.data;
+        if (rememberMe) {
+          localStorage.setItem('remembered_admin_email', email.trim().toLowerCase());
+        } else {
+          localStorage.removeItem('remembered_admin_email');
+        }
+
         localStorage.setItem('admin_umkm', JSON.stringify(userData));
         localStorage.setItem('token_admin', res.data?.token || 'session-token-admin-dinas');
 
@@ -319,18 +326,50 @@ export default function LoginAdmin({ setHalaman, onLoginSukses }) {
                 )}
 
                 <Field label="EMAIL" icon={Mail}>
-                  <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email instansi" style={inputStyle} />
+                  <input
+                    type="email"
+                    name={isRegister ? 'email' : 'username'}
+                    autoComplete={isRegister ? 'email' : 'username'}
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="Email instansi"
+                    style={inputStyle}
+                  />
                 </Field>
 
                 <Field label="PASSWORD" icon={Lock}>
-                  <input type={showPassword ? 'text' : 'password'} required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Minimal 8 karakter" style={{ ...inputStyle, paddingRight: '42px' }} />
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    name="password"
+                    autoComplete={isRegister ? 'new-password' : 'current-password'}
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Minimal 8 karakter"
+                    style={{ ...inputStyle, paddingRight: '42px' }}
+                  />
                   <button type="button" onClick={() => setShowPassword(!showPassword)} style={{ position: 'absolute', right: '13px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: '#475569', padding: 0, display: 'flex' }}>
                     {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
                   </button>
                 </Field>
 
                 {!isRegister && (
-                  <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', marginTop: '-4px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '-4px' }}>
+                    <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', color: 'rgba(255,255,255,0.9)', fontSize: '0.82rem', cursor: 'pointer' }}>
+                      <input
+                        type="checkbox"
+                        checked={rememberMe}
+                        onChange={(e) => {
+                          setRememberMe(e.target.checked);
+                          if (!e.target.checked) {
+                            localStorage.removeItem('remembered_admin_email');
+                          }
+                        }}
+                        style={{ accentColor: '#164E43', width: '16px', height: '16px', margin: 0 }}
+                      />
+                      Ingat saya
+                    </label>
                     <span
                       onClick={() => {
                         setForgotEmail(email);
