@@ -28,6 +28,15 @@ class User(Base):
     sertifikasi = relationship("PengajuanSertifikasi", back_populates="pemohon")
 
 
+class LoginAttempt(Base):
+    __tablename__ = "login_attempts"
+
+    identifier = Column(String(64), primary_key=True)
+    failed_attempts = Column(Integer, nullable=False, default=0)
+    locked_until = Column(DateTime, nullable=True)
+    updated_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+
 class UMKM(Base):
     __tablename__ = "umkm"
 

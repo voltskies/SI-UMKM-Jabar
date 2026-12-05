@@ -3,6 +3,8 @@ import re
 import uuid
 import asyncio
 import random
+import hashlib
+import math
 from datetime import datetime, timedelta
 from typing import Optional
 
@@ -10,6 +12,8 @@ import bcrypt
 from fastapi import FastAPI, Depends, Query, Form, UploadFile, File, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+from sqlalchemy import case
+from sqlalchemy.dialects.mysql import insert as mysql_insert
 from sqlalchemy.orm import Session
 
 import models
@@ -115,6 +119,93 @@ def catat_riwayat_status(
 
 # 1. UMUM & AUTENTIKASI PENGGUNA
 
+LOGIN_MAX_FAILED_ATTEMPTS = 5
+LOGIN_LOCKOUT_DURATION = timedelta(minutes=5)
+
+
+def _login_attempt_identifier(email: str, role: str) -> str:
+    value = f"{role}:{email.strip().lower()}"
+    return hashlib.sha256(value.encode("utf-8")).hexdigest()
+
+
+def _raise_login_locked(locked_until: datetime):
+    seconds_remaining = max(1, math.ceil((locked_until - datetime.utcnow()).total_seconds()))
+    minutes_remaining = math.ceil(seconds_remaining / 60)
+    raise HTTPException(
+        status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+        detail=f"Terlalu banyak percobaan login. Silakan coba kembali dalam {minutes_remaining} menit.",
+        headers={"Retry-After": str(seconds_remaining)}
+    )
+
+
+def _check_login_lockout(identifier: str, db: Session):
+    attempt = db.query(models.LoginAttempt).filter(
+        models.LoginAttempt.identifier == identifier
+    ).with_for_update().first()
+
+    if not attempt or not attempt.locked_until:
+        return
+
+    now = datetime.utcnow()
+    if attempt.locked_until > now:
+        _raise_login_locked(attempt.locked_until)
+
+    attempt.failed_attempts = 0
+    attempt.locked_until = None
+    attempt.updated_at = now
+    db.commit()
+
+
+def _record_failed_login(identifier: str, db: Session):
+    now = datetime.utcnow()
+    lock_until = now + LOGIN_LOCKOUT_DURATION
+    statement = mysql_insert(models.LoginAttempt).values(
+        identifier=identifier,
+        failed_attempts=1,
+        locked_until=None,
+        updated_at=now
+    ).on_duplicate_key_update(
+        failed_attempts=models.LoginAttempt.failed_attempts + 1,
+        locked_until=case(
+            (models.LoginAttempt.failed_attempts >= LOGIN_MAX_FAILED_ATTEMPTS - 1, lock_until),
+            else_=models.LoginAttempt.locked_until
+        ),
+        updated_at=now
+    )
+    db.execute(statement)
+    db.commit()
+
+    attempt = db.query(models.LoginAttempt).filter(
+        models.LoginAttempt.identifier == identifier
+    ).first()
+    if attempt and attempt.locked_until and attempt.locked_until > datetime.utcnow():
+        _raise_login_locked(attempt.locked_until)
+
+
+def _authenticate_login(payload: LoginUserRequest, role: str, db: Session):
+    email_clean = payload.email.strip().lower()
+    identifier = _login_attempt_identifier(email_clean, role)
+    _check_login_lockout(identifier, db)
+
+    user = db.query(models.User).filter(
+        models.User.email == email_clean,
+        models.User.role == role
+    ).first()
+
+    if not user or not verify_password(payload.password, user.password):
+        _record_failed_login(identifier, db)
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Email atau kata sandi tidak cocok."
+        )
+
+    db.query(models.LoginAttempt).filter(
+        models.LoginAttempt.identifier == identifier
+    ).delete(synchronize_session=False)
+    db.commit()
+    return user
+
+
 @app.get("/", tags=["Umum"], summary="Cek Kesiapan Server API")
 def read_root():
     return {"status": "success", "message": "API SI-UMKM Jabar siap digunakan!"}
@@ -192,23 +283,7 @@ def register_user(payload: RegisterUserRequest, db: Session = Depends(get_db)):
 
 @app.post("/api/v1/auth/login", tags=["Umum"], summary="Masuk ke Akun")
 def login_user(payload: LoginUserRequest, db: Session = Depends(get_db)):
-    email_clean = payload.email.strip().lower()
-
-    user = db.query(models.User).filter(
-        models.User.email == email_clean
-    ).first()
-
-    if not user or not verify_password(payload.password, user.password):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Email atau kata sandi tidak cocok."
-        )
-
-    if user.role != "umum":
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Akses ditolak: Akun ini bukan akun pengguna umum."
-        )
+    user = _authenticate_login(payload, "umum", db)
 
     return {
         "status": "success",
@@ -778,23 +853,7 @@ def register_admin(payload: RegisterAdminRequest, db: Session = Depends(get_db))
 
 @app.post("/api/v1/auth/admin/login", tags=["Admin Dinas"], summary="Login Admin Dinas")
 def login_admin(payload: LoginUserRequest, db: Session = Depends(get_db)):
-    email_clean = payload.email.strip().lower()
-
-    user = db.query(models.User).filter(
-        models.User.email == email_clean
-    ).first()
-
-    if not user or not verify_password(payload.password, user.password):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Email atau kata sandi tidak cocok."
-        )
-
-    if getattr(user, 'role', '') != 'admin':
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Akses ditolak: Akun ini bukan administrator dinas."
-        )
+    user = _authenticate_login(payload, "admin", db)
 
     return {
         "status": "success",
